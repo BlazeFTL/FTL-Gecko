@@ -124,7 +124,7 @@ internal fun FirefoxMenu(
     }
 
     if (expanded && snapshot != null) {
-        CornerMenu(onDismiss, if (extensionsPage) 312.dp else 256.dp, maxHeight) {
+        CornerMenu(onDismiss, if (extensionsPage) 312.dp else 240.dp, maxHeight) {
             key(extensionsPage) {
                 val scroll = if (extensionsPage) rememberScrollState() else scrollState
                 Column(Modifier.verticalScroll(scroll).padding(vertical = 4.dp)) {

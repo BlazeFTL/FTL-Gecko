@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import pathlib
+import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -310,6 +311,148 @@ def long_press_menu():
     imports(path, "androidx.compose.ui.layout.layoutId")
 
 
+def overwrite(path, text):
+    read(path)
+    FILES[path] = text
+
+
+def ftl_identity():
+    replace("app/build.gradle.kts", 'applicationId = "com.jhaiian.clint.gecko"', 'applicationId = "com.blaze.ftl.gecko"')
+
+    about = "settings/about/AboutScreen.kt"
+    kt(about, "https://linktr.ee/jhaiian", "https://github.com/BlazeFTL")
+    text = read(SRC + about)
+    start = text.find("        AboutCard(stringResource(AboutSettings.COMMUNITY.title)")
+    end = text.find("        AboutCard(stringResource(R.string.about_section_contributors)")
+    if start < 0 or end < start:
+        fail(f"{about}: community cards not found")
+    FILES[SRC + about] = text[:start] + text[end:]
+
+    files = list((ROOT / SRC).rglob("*.kt")) + list((ROOT / "app/src").rglob("res/values*/strings.xml"))
+    for file in files:
+        path = file.relative_to(ROOT).as_posix()
+        old = FILES[path] if path in FILES else file.read_text(encoding="utf-8")
+        text = old.replace("jhaiian/ClintGecko", "BlazeFTL/FTL-Gecko")
+        if path.endswith("strings.xml"):
+            text = text.replace(">Exit Clint<", ">Quit FTL Gecko<")
+            text = "".join(line if 'name="support_' in line else
+                           re.sub(r"(?:\b|(?<=\\n))Clint(?: Gecko)?\b(?! Browser)", "FTL Gecko", line)
+                           for line in text.splitlines(True))
+            text = text.replace(">jhaiian \\u2197<", ">BlazeFTL \\u2197<")
+            if path.endswith("main/res/values/strings.xml"):
+                text = re.sub(r'(<string name="about_description">.*?)(</string>)',
+                              r"\1 Based on Clint Gecko by jhaiian.\2", text)
+        if text != old:
+            FILES[path] = text
+
+
+def vector(color, view=108):
+    shift = (view - 108) / 2
+    arcs = "".join(
+        f'        <path android:pathData="{d}" android:strokeColor="{color}" android:strokeWidth="5"\n'
+        '            android:strokeLineCap="round" android:fillColor="#00000000" />\n'
+        for d in ("M80.3,44.4 A28,28 0 0 1 63.6,80.3", "M27.7,63.6 A28,28 0 0 1 44.4,27.7"))
+    return ('<?xml version="1.0" encoding="utf-8"?>\n'
+            '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+            f'    android:width="{view}dp" android:height="{view}dp"\n'
+            f'    android:viewportWidth="{view}" android:viewportHeight="{view}">\n'
+            f'    <group android:translateX="{shift}" android:translateY="{shift}">\n'
+            + arcs +
+            f'        <path android:pathData="M61,29 L41,57 H52 L47,79 L67,51 H56 Z" android:fillColor="{color}"\n'
+            f'            android:strokeColor="{color}" android:strokeWidth="3" android:strokeLineJoin="round" />\n'
+            '    </group>\n</vector>\n')
+
+
+def ftl_icons():
+    for name, color in (("ic_launcher_foreground", "#8B5CF6"), ("ic_launcher_foreground_white", "#FFFFFF"),
+                        ("ic_launcher_foreground_cyan", "#38BDF8"), ("ic_launcher_foreground_doom", "#4ADE80")):
+        overwrite(RES + f"drawable/{name}.xml", vector(color))
+    overwrite(RES + "drawable/ic_clint_logo.xml", vector("#764EDD", 72))
+    replace(RES + "values/ic_launcher_bg.xml", '"ic_launcher_bg">#111111<', '"ic_launcher_bg">#160E2E<')
+
+
+def direct_open():
+    path = "browser/webview/ClintWebViewClient.kt"
+    before(path, "        when (resolveOpenInAppMode(activity, pageHost)) {\n",
+           "        val downloader = PreferenceManager.getDefaultSharedPreferences(activity)[DownloadSettingsKeys.DOWNLOAD_MANAGER]\n"
+           "        if (resolveInfo.activityInfo.packageName == downloader) {\n"
+           "            activity.runOnUiThread { open() }\n"
+           "            return\n"
+           "        }\n")
+    imports(path, "androidx.preference.PreferenceManager",
+            "com.jhaiian.clint.settings.downloads.DownloadSettingsKeys", "com.jhaiian.clint.util.get")
+
+
+def tab_tray():
+    path = "tabs/TabMenuScreen.kt"
+    incognito = """                NewTabButton(
+                    text = stringResource(R.string.new_incognito_tab),
+                    iconRes = Icons.Filled.VisibilityOff,
+                    modifier = Modifier.weight(1f).padding(start = 6.dp),
+                    onClick = { activity.onNewIncognitoTab(); onDismiss() }
+                )
+"""
+    normal = """                NewTabButton(
+                    text = stringResource(R.string.new_tab),
+                    iconRes = Icons.Filled.Add,
+                    modifier = Modifier.weight(1f).padding(end = 6.dp),
+                    onClick = { activity.onNewTab(); onDismiss() }
+                )
+"""
+    kt(path, normal + incognito,
+       incognito.replace("start = 6.dp", "end = 6.dp") + normal.replace("end = 6.dp", "start = 6.dp"))
+
+    text = read(SRC + path)
+    start = text.find("        val groupChips: @Composable () -> Unit = {")
+    end = text.find("        val quickActions:")
+    if start < 0 or end < start:
+        fail(f"{path}: group chips block not found")
+    FILES[SRC + path] = text[:start] + """        val groupChips: @Composable () -> Unit = {
+            val scope = rememberCoroutineScope()
+            val tint = LocalClintColors.current.primary
+            Row(
+                Modifier.fillMaxWidth().padding(end = 8.dp, top = if (buttonsAtBottom) 6.dp else 0.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (groupsEnabled) TabGroupChipsRow(
+                        groups = shownGroups,
+                        counts = groupCounts,
+                        activeGroupId = activeGroupId,
+                        hoverTarget = dragState.hoverTarget,
+                        onChipClick = { revealGroup(it.id) },
+                        onNewGroup = { editorRequest = TabGroupEditorRequest.CreateWithNewTab(false) },
+                        onChipBounds = { id, bounds -> if (bounds == null) dragState.chipBounds.remove(id) else dragState.chipBounds[id] = bounds }
+                    )
+                }
+                IconButton(onClick = {
+                    activity.onNewTab()
+                    val manager = activity.tabManager
+                    manager.moveTab(manager.activeIndex, manager.tabs.lastIndex)
+                    activity.refreshTabStrip()
+                    activity.refreshTabGroupBar()
+                    onDismiss()
+                }) { Icon(Icons.Filled.LibraryAdd, contentDescription = "Open tab at end", tint = tint) }
+                IconButton(onClick = { scope.launch { gridState.scrollToItem(0) } }) {
+                    Icon(Icons.Filled.KeyboardDoubleArrowUp, contentDescription = "Go to top", tint = tint)
+                }
+                IconButton(onClick = {
+                    scope.launch { gridState.scrollToItem((gridState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) }
+                }) { Icon(Icons.Filled.KeyboardDoubleArrowDown, contentDescription = "Go to bottom", tint = tint) }
+            }
+        }
+
+""" + text[end:]
+    kt(path, "if (groupsEnabled) groupChips()", "groupChips()", 2)
+    ui = "androidx.compose."
+    imports(path, ui + "foundation.layout.Box", ui + "runtime.rememberCoroutineScope", ui + "material3.Icon",
+            ui + "material3.IconButton", ui + "material.icons.filled.LibraryAdd",
+            ui + "material.icons.filled.KeyboardDoubleArrowUp", ui + "material.icons.filled.KeyboardDoubleArrowDown",
+            "kotlinx.coroutines.launch", "com.jhaiian.clint.ui.theme.LocalClintColors",
+            "com.jhaiian.clint.browser.delegates.refreshTabStrip",
+            "com.jhaiian.clint.browser.delegates.refreshTabGroupBar")
+
+
 def new_files():
     added = []
     for source in sorted(ADD.rglob("*.kt")):
@@ -325,7 +468,8 @@ def new_files():
 def main():
     added = new_files()
     for step in (firefox_theme, firefox_menu, pinned_icons_and_limit, new_tab_button,
-                 extension_popup, switch_thumb, tabs_next_to_current, range_selection, long_press_menu):
+                 extension_popup, switch_thumb, tabs_next_to_current, range_selection, long_press_menu,
+                 direct_open, tab_tray, ftl_icons, ftl_identity):
         step()
         print("ok", step.__name__)
     for path, text in FILES.items():
