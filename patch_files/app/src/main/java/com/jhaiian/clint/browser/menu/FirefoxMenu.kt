@@ -1,5 +1,22 @@
 package com.jhaiian.clint.browser.menu
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
@@ -49,7 +66,6 @@ import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,10 +111,10 @@ internal fun FirefoxMenu(
     maxHeight: Dp,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
     var extensionsPage by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
     var modSettings by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
 
     LaunchedEffect(expanded) {
         if (!expanded) {
@@ -107,30 +123,86 @@ internal fun FirefoxMenu(
         }
     }
 
-    DropdownMenu(
-        expanded = expanded && snapshot != null,
-        onDismissRequest = onDismiss,
-        modifier = Modifier.width(if (extensionsPage) 312.dp else 256.dp).heightIn(max = maxHeight),
-        scrollState = scrollState,
-        shape = RoundedCornerShape(12.dp),
-        containerColor = colors.popupBackground
-    ) {
-        if (snapshot != null) {
-            if (extensionsPage) {
-                FirefoxExtensionsPage(actions) { extensionsPage = false }
-            } else {
-                FirefoxMainPage(
-                    snapshot = snapshot,
-                    actions = actions,
-                    more = more,
-                    onMore = { more = true },
-                    onExtensions = { extensionsPage = true },
-                    onModSettings = { onDismiss(); modSettings = true }
-                )
+    if (expanded && snapshot != null) {
+        CornerMenu(onDismiss, if (extensionsPage) 312.dp else 256.dp, maxHeight) {
+            key(extensionsPage) {
+                val scroll = if (extensionsPage) rememberScrollState() else scrollState
+                Column(Modifier.verticalScroll(scroll).padding(vertical = 4.dp)) {
+                    if (extensionsPage) {
+                        FirefoxExtensionsPage(actions) { extensionsPage = false }
+                    } else {
+                        FirefoxMainPage(
+                            snapshot = snapshot,
+                            actions = actions,
+                            more = more,
+                            onMore = { more = true },
+                            onExtensions = { extensionsPage = true },
+                            onEdit = {
+                                onDismiss()
+                                editing = true
+                            },
+                            onModSettings = {
+                                onDismiss()
+                                modSettings = true
+                            }
+                        )
+                    }
+                }
             }
         }
     }
+    if (editing && snapshot != null) {
+        FirefoxMenuEditor(
+            layout = snapshot.layout,
+            onTopRow = {
+                editing = false
+                actions.onCustomize()
+            },
+            onDismiss = { editing = false }
+        )
+    }
     if (modSettings) ModSettingsDialog { modSettings = false }
+}
+
+@Composable
+private fun CornerMenu(onDismiss: () -> Unit, width: Dp, maxHeight: Dp, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val margin = with(density) { 8.dp.roundToPx() }
+    val nudge = with(density) { 2.dp.roundToPx() }
+    var below by remember { mutableStateOf(true) }
+    val position = remember(margin, nudge) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize
+            ): IntOffset {
+                below = anchorBounds.center.y < windowSize.height / 2
+                val x = if (layoutDirection == LayoutDirection.Ltr) windowSize.width - popupContentSize.width - margin else margin
+                val y = if (below) anchorBounds.top + nudge else anchorBounds.bottom - nudge - popupContentSize.height
+                return IntOffset(x, y.coerceAtLeast(0))
+            }
+        }
+    }
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(90)) }
+    Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = LocalClintColors.current.popupBackground,
+            shadowElevation = 8.dp,
+            modifier = Modifier.graphicsLayer {
+                val value = progress.value
+                scaleX = 0.9f + 0.1f * value
+                scaleY = scaleX
+                alpha = value
+                transformOrigin = TransformOrigin(1f, if (below) 0f else 1f)
+            }
+        ) {
+            Box(Modifier.animateContentSize(tween(100)).width(width).heightIn(max = maxHeight)) { content() }
+        }
+    }
 }
 
 @Composable
@@ -140,30 +212,13 @@ private fun FirefoxMainPage(
     more: Boolean,
     onMore: () -> Unit,
     onExtensions: () -> Unit,
+    onEdit: () -> Unit,
     onModSettings: () -> Unit
 ) {
     val colors = LocalClintColors.current
+    val context = LocalContext.current
     val layout = snapshot.layout
-    val order = layout.itemsIn(MenuSection.GRID) + layout.itemsIn(MenuSection.TOGGLES) + layout.itemsIn(MenuSection.LIST)
-    val entries = order.mapNotNull { menuEntryFor(it, snapshot, actions, false, onExtensions) }
-    fun pick(vararg ids: CustomizableMenuItem) = ids.mapNotNull { id -> entries.firstOrNull { it.item == id } }
-    val library = pick(
-        CustomizableMenuItem.NEW_TAB,
-        CustomizableMenuItem.NEW_INCOGNITO_TAB,
-        CustomizableMenuItem.HISTORY,
-        CustomizableMenuItem.BOOKMARKS,
-        CustomizableMenuItem.DOWNLOADS
-    )
-    val page = pick(
-        CustomizableMenuItem.CREATE_FAVORITE,
-        CustomizableMenuItem.FIND_IN_PAGE,
-        CustomizableMenuItem.DESKTOP_MODE,
-        CustomizableMenuItem.EXTENSIONS
-    )
-    val account = pick(CustomizableMenuItem.NEW_PROFILE_TAB)
-    val exit = pick(CustomizableMenuItem.EXIT)
-    val placed = (library + page + account + exit).map { it.item }.toSet()
-    val rest = entries.filter { it.item !in placed }
+    val entries = CustomizableMenuItem.entries.associateWith { menuEntryFor(it, snapshot, actions, false, onExtensions) }
 
     if (snapshot.showNavRow && layout.showNavBar) {
         Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -197,34 +252,60 @@ private fun FirefoxMainPage(
         FirefoxDivider()
     }
 
-    if (library.isNotEmpty()) {
-        library.forEach { EntryRow(it) }
-        FirefoxDivider()
-    }
-    page.forEach { EntryRow(it) }
-    if (rest.isNotEmpty()) {
-        if (more) {
-            rest.forEach { EntryRow(it) }
-        } else {
-            FirefoxRow("More", onClick = onMore, leading = { MenuIcon(Icons.Filled.MoreHoriz) }) { Chevron() }
+    val lines = ArrayList<String>()
+    var inMore = false
+    var moreAdded = false
+    for (token in FirefoxMenuOrder.load(context, layout)) {
+        if (token == FirefoxMenuOrder.HIDDEN) break
+        if (token.startsWith(FirefoxMenuOrder.DIVIDER)) {
+            inMore = false
+            if (lines.isNotEmpty() && lines.last() != FirefoxMenuOrder.DIVIDER) lines.add(FirefoxMenuOrder.DIVIDER)
+            continue
         }
-    }
-    FirefoxDivider()
-    account.forEach { EntryRow(it) }
-    FirefoxRow(stringResource(R.string.settings), onClick = actions.onSettings, leading = { MenuIcon(Icons.Outlined.Settings) }) {
-        IconButton(onClick = actions.onCustomize, modifier = Modifier.size(32.dp)) {
-            Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.menu_customize), tint = colors.iconTint, modifier = Modifier.size(18.dp))
+        if (token == FirefoxMenuOrder.MORE) {
+            inMore = true
+            continue
         }
+        val fixed = token == FirefoxMenuOrder.SETTINGS || token == FirefoxMenuOrder.MOD
+        if (!fixed && FirefoxMenuOrder.item(token)?.let { entries[it] } == null) continue
+        if (inMore && !more) {
+            if (!moreAdded) {
+                moreAdded = true
+                lines.add(FirefoxMenuOrder.MORE)
+            }
+            continue
+        }
+        lines.add(token)
     }
-    FirefoxDivider()
-    FirefoxRow("Mod Settings", onClick = onModSettings, leading = { MenuIcon(Icons.Outlined.AutoAwesome) })
-    exit.forEach { entry ->
-        FirefoxRow(
-            entry.label,
-            textColor = colors.colorError,
-            onClick = entry.onClick,
-            leading = { Icon(Icons.Filled.Cancel, contentDescription = null, tint = colors.colorError, modifier = Modifier.size(24.dp)) }
-        )
+    if (lines.lastOrNull() == FirefoxMenuOrder.DIVIDER) lines.removeAt(lines.lastIndex)
+
+    lines.forEach { line ->
+        when (line) {
+            FirefoxMenuOrder.DIVIDER -> FirefoxDivider()
+            FirefoxMenuOrder.MORE -> FirefoxRow("More", onClick = onMore, leading = { MenuIcon(Icons.Filled.MoreHoriz) }) { Chevron() }
+            FirefoxMenuOrder.SETTINGS -> FirefoxRow(
+                stringResource(R.string.settings),
+                onClick = actions.onSettings,
+                leading = { MenuIcon(Icons.Outlined.Settings) }
+            ) {
+                IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.menu_customize), tint = colors.iconTint, modifier = Modifier.size(18.dp))
+                }
+            }
+            FirefoxMenuOrder.MOD -> FirefoxRow("Mod Settings", onClick = onModSettings, leading = { MenuIcon(Icons.Outlined.AutoAwesome) })
+            else -> FirefoxMenuOrder.item(line)?.let { entries[it] }?.let { entry ->
+                if (entry.item == CustomizableMenuItem.EXIT) {
+                    FirefoxRow(
+                        entry.label,
+                        textColor = colors.colorError,
+                        onClick = entry.onClick,
+                        leading = { Icon(Icons.Filled.Cancel, contentDescription = null, tint = colors.colorError, modifier = Modifier.size(24.dp)) }
+                    )
+                } else {
+                    EntryRow(entry)
+                }
+            }
+        }
     }
 }
 
@@ -390,7 +471,6 @@ private fun ModSettingsDialog(onDismiss: () -> Unit) {
         ModSwitch(ModPrefs.TAB_NEXT, "New tab next to current tab", "Open new tabs right after the current tab")
         ModSwitch(ModPrefs.RANGE_SELECT, "Long press to select range", "In tab selection, long press a second tab")
         ModSwitch(ModPrefs.CENTER_MENU, "Center long press menu", "Link and image menu in the middle, with reorder and hide")
-        ModSwitch(ModPrefs.FULL_POPUP, "Full screen extension popup", "Use the whole screen for extension popups")
     }
 }
 

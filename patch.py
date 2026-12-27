@@ -55,14 +55,18 @@ def imports(path, *names):
 def firefox_theme():
     kt("ui/theme/ClintThemeResolver.kt",
        "    val isLight = ThemeMode.isLight(theme)\n    val neutral = ACCENT_PALETTES",
-       "    val isLight = ThemeMode.isLight(theme)\n    if (accent == FIREFOX_ACCENT) return firefoxTheme(isLight)\n    val neutral = ACCENT_PALETTES")
+       "    val isLight = ThemeMode.isLight(theme)\n    if (isFirefoxAccent(accent)) return firefoxTheme(accent, isLight)\n    val neutral = ACCENT_PALETTES")
     after("ui/theme/AccentOptions.kt",
           'AccentOption("material_you", R.string.accent_material_you, R.string.accent_material_you_desc),\n',
-          '    AccentOption(FIREFOX_ACCENT, R.string.accent_firefox, R.string.accent_firefox_desc),\n')
+          '    AccentOption(FIREFOX_ACCENT, R.string.accent_firefox, R.string.accent_firefox_desc),\n'
+          '    AccentOption(FIREFOX_RED_ACCENT, R.string.accent_firefox_red, R.string.accent_firefox_desc),\n'
+          '    AccentOption(FIREFOX_BLUE_ACCENT, R.string.accent_firefox_blue, R.string.accent_firefox_desc),\n')
     replace(RES + "values/strings.xml",
             '<string name="accent_material_you">Material You</string>\n',
             '<string name="accent_material_you">Material You</string>\n'
-            '    <string name="accent_firefox" translatable="false">Original Firefox</string>\n'
+            '    <string name="accent_firefox" translatable="false">Firefox Purple</string>\n'
+            '    <string name="accent_firefox_red" translatable="false">Firefox Red</string>\n'
+            '    <string name="accent_firefox_blue" translatable="false">Firefox Blue</string>\n'
             '    <string name="accent_firefox_desc" translatable="false">Firefox colors and menu. Ignores accent and surface tint</string>\n')
 
 
@@ -70,13 +74,13 @@ def firefox_menu():
     path = "browser/menu/MenuComposables.kt"
     kt(path,
        "        } else {\n            ClintDropdownMenu(\n                expanded = expanded && currentSnapshot != null,",
-       "        } else if (activity.prefs[AppearancePrefs.ACCENT] == FIREFOX_ACCENT) {\n"
+       "        } else if (isFirefoxAccent(activity.prefs[AppearancePrefs.ACCENT])) {\n"
        "            FirefoxMenu(expanded, currentSnapshot, actions, popupScrollState, maxMenuHeight) { expanded = false }\n"
        "        } else {\n            ClintDropdownMenu(\n                expanded = expanded && currentSnapshot != null,")
     kt(path, "private fun menuEntryFor(", "internal fun menuEntryFor(")
     imports(path,
             "com.jhaiian.clint.ui.theme.AppearancePrefs",
-            "com.jhaiian.clint.ui.theme.FIREFOX_ACCENT")
+            "com.jhaiian.clint.ui.theme.isFirefoxAccent")
     kt("browser/menu/ExtensionsMenuPanel.kt",
        "private fun ExtensionSortButton() {",
        "internal fun ExtensionSortButton() {")
@@ -198,36 +202,14 @@ def extension_popup():
           "    ExtensionPopupHost.select?.let { request ->\n"
           "        SelectPickerDialog(request) { ExtensionPopupHost.dismissSelect(request) }\n"
           "    }\n")
-    after(path,
-          "    val close = { ExtensionPopupHost.close() }\n    val noRipple = remember { MutableInteractionSource() }\n",
-          "    val context = LocalContext.current\n"
-          "    var wide by remember { mutableStateOf(ModPrefs.get(context, ModPrefs.FULL_POPUP)) }\n"
-          "    val full = popup.fullScreen || wide\n")
-    kt(path, "if (popup.fullScreen) Modifier\n", "if (full) Modifier\n")
-    kt(path, "RoundedCornerShape(if (popup.fullScreen) 0.dp else 24.dp)", "RoundedCornerShape(if (full) 0.dp else 24.dp)")
-    kt(path, "modifier = if (popup.fullScreen) {", "modifier = if (full) {")
-    before(path, "                        IconButton(onClick = close) {\n",
-           "                        if (!popup.fullScreen) {\n"
-           "                            IconButton(onClick = { wide = !wide; ModPrefs.set(context, ModPrefs.FULL_POPUP, wide) }) {\n"
-           "                                Icon(\n"
-           "                                    if (wide) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,\n"
-           '                                    contentDescription = "Full screen",\n'
-           "                                    tint = colors.iconTint\n"
-           "                                )\n"
-           "                            }\n"
-           "                        }\n")
-    after(path, "                                setSession(popup.session)\n",
-          "                                setOnTouchListener { view, event ->\n"
-          "                                    if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {\n"
-          "                                        view.parent?.requestDisallowInterceptTouchEvent(true)\n"
-          "                                    }\n"
-          "                                    false\n"
-          "                                }\n")
-    imports(path,
-            "androidx.compose.material.icons.filled.Fullscreen",
-            "androidx.compose.material.icons.filled.FullscreenExit",
-            "com.jhaiian.clint.browser.dialogs.SelectPickerDialog",
-            "com.jhaiian.clint.mod.ModPrefs")
+    kt(path, "        ExtensionPopupDialog(popup)\n", "        ExtensionScreen(popup)\n")
+    imports(path, "com.jhaiian.clint.browser.dialogs.SelectPickerDialog")
+
+
+def switch_thumb():
+    kt("ui/ClintSwitch.kt",
+       "            checkedThumbColor = colors.onSurface,\n",
+       "            checkedThumbColor = colors.onPrimary,\n")
 
 
 def tabs_next_to_current():
@@ -343,7 +325,7 @@ def new_files():
 def main():
     added = new_files()
     for step in (firefox_theme, firefox_menu, pinned_icons_and_limit, new_tab_button,
-                 extension_popup, tabs_next_to_current, range_selection, long_press_menu):
+                 extension_popup, switch_thumb, tabs_next_to_current, range_selection, long_press_menu):
         step()
         print("ok", step.__name__)
     for path, text in FILES.items():
