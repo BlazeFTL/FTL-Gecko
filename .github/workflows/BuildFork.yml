@@ -1,0 +1,58 @@
+name: Build Fork
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Upstream branch or tag
+        default: main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/checkout@v5
+        with:
+          repository: jhaiian/ClintGecko
+          ref: ${{ inputs.ref }}
+          path: upstream
+
+      - name: Apply patches
+        run: python3 patch.py upstream
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Provision Gradle wrapper
+        working-directory: upstream
+        run: |
+          V=$(grep -oP '(?<=gradle-)[0-9]+(\.[0-9]+)+(?=-bin\.zip)' gradle/wrapper/gradle-wrapper.properties)
+          cp gradle/wrapper/gradle-wrapper.properties /tmp/wrapper.properties
+          curl -fLo /tmp/gradle.zip "https://services.gradle.org/distributions/gradle-$V-bin.zip"
+          unzip -q /tmp/gradle.zip -d /tmp/gradle
+          "/tmp/gradle/gradle-$V/bin/gradle" wrapper --gradle-version "$V" --distribution-type bin
+          cp /tmp/wrapper.properties gradle/wrapper/gradle-wrapper.properties
+          chmod +x gradlew
+
+      - name: Signing config
+        run: |
+          cp ci.keystore upstream/app/release_keystore.jks
+          printf '%s\n' \
+            'signingConfig.storeFile=app/release_keystore.jks' \
+            'signingConfig.storePassword=clintci123' \
+            'signingConfig.keyAlias=ci' \
+            'signingConfig.keyPassword=clintci123' > upstream/local.properties
+
+      - name: Build
+        working-directory: upstream
+        run: ./gradlew assembleFossRelease -PonlyAbi=arm64-v8a
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ClintGecko-arm64
+          path: upstream/app/build/outputs/apk/foss/release/*.apk
+          if-no-files-found: error
