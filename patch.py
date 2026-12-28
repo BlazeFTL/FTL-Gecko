@@ -425,14 +425,23 @@ def tab_tray():
                         onChipBounds = { id, bounds -> if (bounds == null) dragState.chipBounds.remove(id) else dragState.chipBounds[id] = bounds }
                     )
                 }
-                IconButton(onClick = {
-                    activity.onNewTab()
-                    val manager = activity.tabManager
-                    manager.moveTab(manager.activeIndex, manager.tabs.lastIndex)
-                    activity.refreshTabStrip()
-                    activity.refreshTabGroupBar()
-                    onDismiss()
-                }) { Icon(Icons.Filled.LibraryAdd, contentDescription = "Open tab at end", tint = tint) }
+                Row(
+                    Modifier.height(36.dp).clip(RoundedCornerShape(18.dp))
+                        .border(1.dp, LocalClintColors.current.divider, RoundedCornerShape(18.dp))
+                        .clickable {
+                            activity.onNewTab()
+                            val manager = activity.tabManager
+                            manager.moveTab(manager.activeIndex, manager.tabs.lastIndex)
+                            activity.refreshTabStrip()
+                            activity.refreshTabGroupBar()
+                            onDismiss()
+                        }
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.LibraryAdd, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+                    Text("New tab at end", color = LocalClintColors.current.onSurface, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
+                }
                 IconButton(onClick = { scope.launch { gridState.scrollToItem(0) } }) {
                     Icon(Icons.Filled.KeyboardDoubleArrowUp, contentDescription = "Go to top", tint = tint)
                 }
@@ -445,12 +454,94 @@ def tab_tray():
 """ + text[end:]
     kt(path, "if (groupsEnabled) groupChips()", "groupChips()", 2)
     ui = "androidx.compose."
+    imports(path, ui + "foundation.layout.height", ui + "foundation.layout.size", ui + "foundation.layout.padding",
+            ui + "foundation.border", ui + "foundation.clickable", ui + "foundation.shape.RoundedCornerShape",
+            ui + "ui.draw.clip", ui + "material3.Text", ui + "ui.unit.dp", ui + "ui.unit.sp")
     imports(path, ui + "foundation.layout.Box", ui + "runtime.rememberCoroutineScope", ui + "material3.Icon",
             ui + "material3.IconButton", ui + "material.icons.filled.LibraryAdd",
             ui + "material.icons.filled.KeyboardDoubleArrowUp", ui + "material.icons.filled.KeyboardDoubleArrowDown",
             "kotlinx.coroutines.launch", "com.jhaiian.clint.ui.theme.LocalClintColors",
             "com.jhaiian.clint.browser.delegates.refreshTabStrip",
             "com.jhaiian.clint.browser.delegates.refreshTabGroupBar")
+
+
+def pin_to_home():
+    path = "tabs/TabMenuComponents.kt"
+    kt(path, "TabPinMenuButton(preview.isPinned,", "TabPinMenuButton(preview, preview.isPinned,", 2)
+    kt(path, "private fun TabPinMenuButton(\n    pinned: Boolean,",
+       "private fun TabPinMenuButton(\n    preview: TabPreview,\n    pinned: Boolean,")
+    after(path, "                expanded = false; onTogglePin()\n            }\n",
+          "            val context = LocalContext.current\n"
+          "            val icon = rememberTabFavicon(preview)\n"
+          "            ListMenuItem(Icons.Filled.Home, \"Pin to Home Screen\", checked = false) {\n"
+          "                expanded = false\n"
+          "                pinTabToHome(context, preview.id, if (preview.isIncognito) null else icon)\n"
+          "            }\n")
+    imports(path, "androidx.compose.material.icons.filled.Home", "com.jhaiian.clint.mod.pinTabToHome")
+
+
+def background_tabs():
+    view = "browser/webview/ClintWebView.kt"
+    before(view, "    fun loadUrl(url: String) {\n", """    private var requestedUrl: String? = null
+    private var blankReloadedUrl: String? = null
+    private var loadGraceUntil = 0L
+
+    fun loadInBackground(url: String) {
+        loadUrl(url)
+        if (destroyed || !session.isOpen) return
+        val grace = 30_000L
+        loadGraceUntil = SystemClock.elapsedRealtime() + grace
+        sessionDeactivated = false
+        sessionActivated = true
+        session.setActive(true)
+        session.setPriorityHint(GeckoSession.PRIORITY_HIGH)
+        ClintGecko.main.postDelayed(detachDeactivateRunnable, grace)
+    }
+
+    private fun reloadIfBlank() {
+        val url = currentUrl ?: return
+        if (destroyed || !session.isOpen || !isWindowActive() || pagePainted || progress < 100) return
+        if (!url.startsWith("http") || url == blankReloadedUrl) return
+        blankReloadedUrl = url
+        session.reload()
+    }
+
+""")
+    paused = ("        paused = true\n        ClintGecko.clearForeground(this)\n"
+              "        if (destroyed || !session.isOpen) return\n"
+              "        if (!sessionDeactivated) session.setFocused(false)\n")
+    kt(view, paused + "        if (!isMediaPlaying) deactivateSession()\n",
+       paused + "        if (!isMediaPlaying && SystemClock.elapsedRealtime() >= loadGraceUntil) deactivateSession()\n")
+    after(view, "        coverSurface()\n        paused = false\n", "        postDelayed({ reloadIfBlank() }, 4000)\n")
+    before(view, "        if (!pagePainted) showCover()\n        ensureOpen()\n", "        requestedUrl = url\n")
+    kt(view, "        val target = currentUrl\n",
+       "        val target = currentUrl?.takeUnless { it.isEmpty() || it == \"about:blank\" } ?: requestedUrl\n")
+    kt(view, "            state != null -> session.restoreState(state)\n",
+       "            state != null && runCatching { state[state.currentIndex].uri }.getOrNull() != \"about:blank\" ->\n"
+       "                session.restoreState(state)\n")
+
+    kt("browser/delegates/MainTabDelegate.kt", "    webView.loadUrl(url)\n    webView.onPause()\n",
+       "    webView.loadInBackground(url)\n")
+
+    memory = "browser/delegates/MainTabMemoryDelegate.kt"
+    kt(memory, "MAX_LIVE_BACKGROUND_TABS = 6", "MAX_LIVE_BACKGROUND_TABS = 12")
+    kt(memory, "BACKGROUND_TRIM_KEEP_LIVE = 2", "BACKGROUND_TRIM_KEEP_LIVE = 8")
+    kt(memory, "5 * GIB -> 4", "5 * GIB -> 8")
+    before(memory, "private var cachedLiveTabBudget = -1\n",
+           "private const val IDLE_UNLOAD_MILLIS = 15L * 60L * 1000L\n"
+           "private const val IDLE_CHECK_MILLIS = 5L * 60L * 1000L\n"
+           "private var idleTrim: Runnable? = null\n")
+    kt(memory,
+       "        .drop(minOf(keepLive, liveBackgroundTabBudget()))\n        .forEach { it.webView.hibernate() }\n",
+       "        .forEachIndexed { index, tab ->\n"
+       "            val idle = !tab.isPinned && System.currentTimeMillis() - tab.lastActiveAt >= IDLE_UNLOAD_MILLIS\n"
+       "            if (idle || index >= minOf(keepLive, liveBackgroundTabBudget())) tab.webView.hibernate()\n"
+       "        }\n"
+       "    idleTrim?.let { ClintGecko.main.removeCallbacks(it) }\n"
+       "    idleTrim = Runnable { if (!isDestroyed) trimBackgroundTabs() }\n"
+       "        .also { ClintGecko.main.postDelayed(it, IDLE_CHECK_MILLIS) }\n")
+    imports(memory, "com.jhaiian.clint.browser.webview.ClintGecko")
+    kt("browser/MainActivity.kt", "DEEP_BACKGROUND_TRIM_DELAY_MS = 60000L", "DEEP_BACKGROUND_TRIM_DELAY_MS = 900000L")
 
 
 def new_files():
@@ -469,7 +560,7 @@ def main():
     added = new_files()
     for step in (firefox_theme, firefox_menu, pinned_icons_and_limit, new_tab_button,
                  extension_popup, switch_thumb, tabs_next_to_current, range_selection, long_press_menu,
-                 direct_open, tab_tray, ftl_icons, ftl_identity):
+                 direct_open, tab_tray, pin_to_home, background_tabs, ftl_icons, ftl_identity):
         step()
         print("ok", step.__name__)
     for path, text in FILES.items():
