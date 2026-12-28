@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -60,6 +61,7 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     DISABLE_DATA_SAVER_FOR_SITE("disable_data_saver_for_site", MenuSection.LIST),
     MUTE_TAB("mute_tab", MenuSection.LIST),
     COOKIES_CONTROL("cookies_control", MenuSection.LIST),
+    DEVELOPER_TOOLS("developer_tools", MenuSection.LIST),
     EXIT("exit", MenuSection.LIST);
 
     companion object {
@@ -136,7 +138,8 @@ data class BrowserMenuLayout(
     val showHeader: Boolean,
     val gridLabels: Boolean,
     val navSlots: List<MenuNavSlot>,
-    val showNavBar: Boolean = true
+    val showNavBar: Boolean = true,
+    val actionsAtBottom: Boolean = false
 ) {
     fun itemsIn(section: MenuSection): List<CustomizableMenuItem> =
         order.filter { (sections[it] ?: it.defaultSection) == section }
@@ -165,6 +168,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> Icons.Filled.DataSaverOff
     CustomizableMenuItem.MUTE_TAB -> Icons.AutoMirrored.Filled.VolumeOff
     CustomizableMenuItem.COOKIES_CONTROL -> CookieIcon
+    CustomizableMenuItem.DEVELOPER_TOOLS -> Icons.Filled.Terminal
     CustomizableMenuItem.EXIT -> Icons.Filled.PowerSettingsNew
 }
 
@@ -191,6 +195,7 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> R.string.menu_disable_data_saver_for_site
     CustomizableMenuItem.MUTE_TAB -> R.string.menu_mute_tab
     CustomizableMenuItem.COOKIES_CONTROL -> R.string.menu_cookies_control
+    CustomizableMenuItem.DEVELOPER_TOOLS -> R.string.menu_developer_tools
     CustomizableMenuItem.EXIT -> R.string.menu_exit
 }
 
@@ -204,6 +209,7 @@ object BrowserMenuCustomizationStore {
     private const val PREF_GRID_LABELS = "browser_menu_grid_labels"
     private const val PREF_NAV_SLOTS = "browser_menu_nav_slots"
     private const val PREF_SHOW_NAV_BAR = "browser_menu_show_nav_bar"
+    private const val PREF_ACTIONS_AT_BOTTOM = "browser_menu_actions_at_bottom"
 
     val GRID_COLUMN_OPTIONS = listOf(3, 4, 5)
     const val NAV_SLOT_COUNT = 5
@@ -242,7 +248,8 @@ object BrowserMenuCustomizationStore {
         showHeader = prefs.getBoolean(PREF_SHOW_HEADER, true),
         gridLabels = prefs.getBoolean(PREF_GRID_LABELS, true),
         navSlots = readNavSlots(prefs),
-        showNavBar = prefs.getBoolean(PREF_SHOW_NAV_BAR, true)
+        showNavBar = prefs.getBoolean(PREF_SHOW_NAV_BAR, true),
+        actionsAtBottom = prefs.getBoolean(PREF_ACTIONS_AT_BOTTOM, false)
     )
 
     fun writeArrangement(prefs: SharedPreferences, order: List<CustomizableMenuItem>, sections: Map<CustomizableMenuItem, MenuSection>) {
@@ -273,6 +280,10 @@ object BrowserMenuCustomizationStore {
         prefs.edit().putBoolean(PREF_SHOW_NAV_BAR, show).apply()
     }
 
+    fun writeActionsAtBottom(prefs: SharedPreferences, atBottom: Boolean) {
+        prefs.edit().putBoolean(PREF_ACTIONS_AT_BOTTOM, atBottom).apply()
+    }
+
     fun writeNavSlots(prefs: SharedPreferences, slots: List<MenuNavSlot>) {
         prefs.edit().putString(PREF_NAV_SLOTS, slots.joinToString(",") { it.id }).apply()
     }
@@ -288,6 +299,7 @@ object BrowserMenuCustomizationStore {
             .remove(PREF_GRID_LABELS)
             .remove(PREF_NAV_SLOTS)
             .remove(PREF_SHOW_NAV_BAR)
+            .remove(PREF_ACTIONS_AT_BOTTOM)
             .apply()
     }
 }
