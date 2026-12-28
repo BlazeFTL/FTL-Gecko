@@ -6,21 +6,70 @@ on:
       ref:
         description: Upstream branch or tag
         default: main
+      release:
+        description: Make a release (all architectures)
+        type: boolean
+        default: false
+      bump:
+        description: Bump version (1.0.9 -> 1.1.0)
+        type: boolean
+        default: false
+      shrink:
+        description: Reduce APK size (R8 + Zopfli, slower)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-fork
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Version
+        run: |
+          BUMP=0
+          V=1.0.0
+          if [ -f version.txt ]; then
+            V=$(tr -d 'v \r\n' < version.txt)
+            if [ "${{ inputs.bump }}" = true ]; then BUMP=1; fi
+          fi
+          IFS=. read -r a b c <<< "$V"
+          N=$((a * 100 + b * 10 + c + BUMP))
+          V=$((N / 100)).$((N / 10 % 10)).$((N % 10))
+          if [ "${{ inputs.release }}" = true ] && git rev-parse -q --verify "refs/tags/v$V" >/dev/null; then
+            echo "::error::Tag v$V already exists. Tick bump, or run Clean Releases and Tags."
+            exit 1
+          fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "CODE=$N" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v5
         with:
           repository: jhaiian/ClintGecko
           ref: ${{ inputs.ref }}
           path: upstream
+          fetch-depth: 0
 
       - name: Apply patches
         run: python3 patch.py upstream
+
+      - name: Set version
+        run: |
+          F=upstream/app/build.gradle.kts
+          sed -i -E "s/versionCode = [0-9]+/versionCode = $CODE/; s/versionName = \"[^\"]*\"/versionName = \"$VERSION\"/" "$F"
+          grep -q "versionCode = $CODE" "$F"
+          grep -q "versionName = \"$VERSION\"" "$F"
 
       - uses: actions/setup-java@v5
         with:
@@ -49,16 +98,101 @@ jobs:
 
       - name: Build
         working-directory: upstream
-        run: ./gradlew assembleFossRelease -PonlyAbi=arm64-v8a
-
-      - name: Rename APK
-        working-directory: upstream/app
         run: |
-          V=$(grep -oP 'versionName = "\K[^"]+' build.gradle.kts)
-          mv build/outputs/apk/foss/release/*.apk "build/outputs/apk/foss/release/FTL-Gecko-$V-arm64-v8a.apk"
+          ARGS=()
+          [ "${{ inputs.release }}" = true ] || ARGS+=(-PonlyAbi=arm64-v8a)
+          [ "${{ inputs.shrink }}" = true ] || ARGS+=(-PskipMinify)
+          ./gradlew assembleFossRelease "${ARGS[@]}"
+
+      - name: Package APKs
+        run: |
+          mkdir -p dist
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          pack() {
+            src="upstream/app/build/outputs/apk/foss/release/app-foss-$1-release.apk"
+            out="dist/FTL-Gecko-$VERSION-$1.apk"
+            if [ "${{ inputs.shrink }}" != true ]; then
+              cp "$src" "$out"
+              return
+            fi
+            "$BT/zipalign" -f -p -z 4 "$src" "/tmp/$1.apk"
+            "$BT/apksigner" sign --ks ci.keystore --ks-key-alias ci \
+              --ks-pass pass:clintci123 --key-pass pass:clintci123 \
+              --v4-signing-enabled false --out "$out" "/tmp/$1.apk"
+          }
+          ABIS=arm64-v8a
+          if [ "${{ inputs.release }}" = true ]; then ABIS="arm64-v8a armeabi-v7a x86_64"; fi
+          pids=()
+          for abi in $ABIS; do
+            pack "$abi" &
+            pids+=($!)
+          done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          ls -l dist
 
       - uses: actions/upload-artifact@v7
         with:
-          name: FTL-Gecko-arm64
-          path: upstream/app/build/outputs/apk/foss/release/*.apk
+          path: dist/*-arm64-v8a.apk
+          archive: false
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.release
+        with:
+          path: dist/*-armeabi-v7a.apk
+          archive: false
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.release
+        with:
+          path: dist/*-x86_64.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Save version
+        if: inputs.release || inputs.bump
+        run: |
+          echo "$VERSION" > version.txt
+          git add version.txt
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Version $VERSION"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Release
+        if: inputs.release
+        run: |
+          UP=$(git -C upstream rev-parse HEAD)
+          git fetch -q ./upstream HEAD
+          PREV=$(gh release list --limit 1 --exclude-drafts --json tagName -q '.[].tagName')
+          RANGE=HEAD
+          OLD=
+          if [ -n "$PREV" ]; then
+            RANGE="$PREV..HEAD"
+            OLD=$(gh release view "$PREV" --json body -q .body | grep -oP '(?<=upstream:)[0-9a-f]{40}' || true)
+          fi
+          OURS=$(git log -30 --no-merges --pretty='- %s' --invert-grep --grep='^Version ' "$RANGE" --not "$UP" | awk '!seen[$0]++')
+          THEIRS=
+          if [ -n "$OLD" ]; then
+            THEIRS=$(git -C upstream log -30 --no-merges --pretty='- %s' "$OLD..$UP" || true)
+          fi
+          {
+            echo "## FTL changes"
+            echo "${OURS:-- No patch changes}"
+            echo
+            echo "## Upstream"
+            echo "Clint Gecko [\`${UP:0:7}\`](https://github.com/jhaiian/ClintGecko/commit/$UP)"
+            echo "$THEIRS"
+            echo
+            echo "## SHA-256"
+            echo '```'
+            (cd dist && sha256sum *.apk)
+            echo '```'
+            echo "<!-- upstream:$UP -->"
+          } > notes.md
+          gh release create "v$VERSION" dist/*.apk --target "$(git rev-parse HEAD)" \
+            --title "FTL Gecko $VERSION" --notes-file notes.md --latest

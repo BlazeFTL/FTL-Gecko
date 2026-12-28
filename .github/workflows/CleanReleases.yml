@@ -1,0 +1,33 @@
+name: Clean Releases and Tags
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Delete ALL releases and tags (cannot be undone)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    if: inputs.confirm
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Delete releases
+        run: |
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" -q '.[].id')
+          for id in $ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+
+      - name: Delete tags
+        run: |
+          refs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags" -q '.[].ref')
+          for ref in $refs; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/$ref"
+          done

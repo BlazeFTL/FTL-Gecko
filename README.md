@@ -17,7 +17,7 @@
 ![GeckoView](https://img.shields.io/badge/Engine-GeckoView-8B5CF6?logo=firefoxbrowser&logoColor=white)
 [![License](https://img.shields.io/badge/License-GPLv3-8B5CF6)](LICENSE)
 
-[![Get the APK](https://img.shields.io/badge/Get%20the%20APK-GitHub%20Actions-160E2E?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/BlazeFTL/FTL-Gecko/actions/workflows/BuildFork.yml)
+[![Get the APK](https://img.shields.io/badge/Get%20the%20APK-Releases-160E2E?style=for-the-badge&logo=github&logoColor=white)](https://github.com/BlazeFTL/FTL-Gecko/releases/latest)
 
 </div>
 
@@ -101,10 +101,24 @@ Open **Menu → Mod Settings**. All are on by default.
 
 ## Install
 
-1. Open [**Actions → Build Fork**](https://github.com/BlazeFTL/FTL-Gecko/actions/workflows/BuildFork.yml).
-2. Tap **Run workflow**. Leave `ref` as `main` for the latest upstream.
-3. Download the **FTL-Gecko-arm64** artifact.
-4. Unzip and install the APK.
+Download the APK for your phone from [**Releases**](https://github.com/BlazeFTL/FTL-Gecko/releases/latest). Most phones need `arm64-v8a`.
+
+---
+
+## Build it yourself
+
+Open [**Actions → Build Fork**](https://github.com/BlazeFTL/FTL-Gecko/actions/workflows/BuildFork.yml) and tap **Run workflow**.
+
+| Option | Effect |
+|---|---|
+| `ref` | Upstream branch or tag |
+| Make a release | Builds `arm64-v8a`, `armeabi-v7a`, `x86_64` and publishes them with a changelog |
+| Bump version | `1.0.9` becomes `1.1.0` |
+| Reduce APK size | R8, resource shrinking and Zopfli recompression |
+
+APKs download directly, without a zip. All builds use the same signing key.
+
+[**Clean Releases and Tags**](https://github.com/BlazeFTL/FTL-Gecko/actions/workflows/CleanReleases.yml) deletes every release and tag.
 
 ---
 
@@ -118,7 +132,9 @@ jhaiian/ClintGecko  →  patch.py + patch_files/  →  Gradle  →  FTL-Gecko AP
 |---|---|
 | `patch.py` | Edits upstream sources. Writes nothing if any patch fails to match |
 | `patch_files/` | New Kotlin files added to upstream |
-| `.github/workflows/BuildFork.yml` | Fetches upstream, patches, builds, uploads |
+| `.github/workflows/BuildFork.yml` | Fetches upstream, patches, builds, releases |
+| `.github/workflows/CleanReleases.yml` | Removes releases and tags |
+| `version.txt` | Current version, written by the workflow |
 
 ---
 
