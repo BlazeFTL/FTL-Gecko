@@ -1,0 +1,49 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    - cron: '17 3 1,16 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Merge upstream
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q --no-tags https://github.com/jhaiian/ClintGecko.git main
+          UP=$(git rev-parse FETCH_HEAD)
+          echo "UP=$UP" >> "$GITHUB_ENV"
+          if git merge-base --is-ancestor "$UP" HEAD; then
+            echo "Already up to date"
+            exit 0
+          fi
+          git merge -q --no-ff --no-commit "$UP" || true
+          git checkout HEAD -- README.md
+          git rm -rfq --ignore-unmatch .github/workflows
+          git checkout HEAD -- .github/workflows
+          LEFT=$(git diff --name-only --diff-filter=U)
+          if [ -n "$LEFT" ]; then
+            echo "::error::Unresolved conflicts: $(echo $LEFT)"
+            exit 1
+          fi
+          git commit -qm "Sync upstream ${UP:0:7}"
+          git push
+
+      - name: Check patches apply to upstream
+        run: |
+          git worktree add -q --detach /tmp/upstream "$UP"
+          python3 patch.py /tmp/upstream

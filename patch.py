@@ -136,75 +136,13 @@ def new_tab_button():
 
 
 def extension_popup():
-    path = "extensions/ExtensionPopupHost.kt"
-    after(path,
-          "    var dialog by mutableStateOf<JsDialogRequest?>(null)\n        private set\n",
-          "\n    var select by mutableStateOf<SelectPickerRequest?>(null)\n        private set\n"
-          "\n    fun dismissSelect(request: SelectPickerRequest) {\n"
-          "        request.onCancel?.invoke()\n"
-          "        if (select === request) select = null\n"
-          "    }\n")
-    after(path, "        dialog?.cancel()\n        dialog = null\n",
-          "        select?.onCancel?.invoke()\n        select = null\n")
-    after(path, "        session.open(ClintGecko.runtime)\n", "        session.setActive(true)\n")
-    before(path,
-           "        override fun onFilePrompt(",
-           """        override fun onChoicePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.ChoicePrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
-            val current = popup
-            if (current == null || current.session !== session) return GeckoResult.fromValue(prompt.dismiss())
-            val multiple = prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MULTIPLE
-            val options = prompt.choices.flatMap { choice ->
-                val children = choice.items
-                if (children != null) {
-                    children.filter { !it.separator }.map {
-                        SelectPickerOption(it.id, it.label.orEmpty(), it.selected, it.disabled || choice.disabled, choice.label.orEmpty())
-                    }
-                } else if (choice.separator) {
-                    emptyList()
-                } else {
-                    listOf(SelectPickerOption(choice.id, choice.label.orEmpty(), choice.selected, choice.disabled, null))
-                }
-            }
-            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
-            var done = false
-            select?.onCancel?.invoke()
-            select = SelectPickerRequest(
-                id = "extension",
-                title = prompt.title.orEmpty(),
-                options = options,
-                multiple = multiple,
-                webView = WeakReference<ClintWebView>(null),
-                onApply = { values ->
-                    if (!done) {
-                        done = true
-                        result.complete(if (multiple) prompt.confirm(values.toTypedArray()) else prompt.confirm(values.first()))
-                    }
-                },
-                onCancel = {
-                    if (!done) {
-                        done = true
-                        result.complete(prompt.dismiss())
-                    }
-                }
-            )
-            return result
-        }
-
-""")
-    imports(path,
-            "com.jhaiian.clint.browser.dialogs.SelectPickerOption",
-            "com.jhaiian.clint.browser.dialogs.SelectPickerRequest",
-            "com.jhaiian.clint.browser.webview.ClintWebView",
-            "java.lang.ref.WeakReference")
-
-    path = "extensions/ExtensionHost.kt"
-    after(path,
-          "        JsDialog(request) { ExtensionPopupHost.dismissDialog(request) }\n    }\n",
-          "    ExtensionPopupHost.select?.let { request ->\n"
-          "        SelectPickerDialog(request) { ExtensionPopupHost.dismissSelect(request) }\n"
-          "    }\n")
-    kt(path, "        ExtensionPopupDialog(popup)\n", "        ExtensionScreen(popup)\n")
-    imports(path, "com.jhaiian.clint.browser.dialogs.SelectPickerDialog")
+    after("extensions/ExtensionPopupHost.kt", "        session.open(ClintGecko.runtime)\n", "        session.setActive(true)\n")
+    kt("extensions/ExtensionPopupWindow.kt",
+       "ExtensionPopupStyle.FULL_SCREEN -> PopupFullScreen(popup)",
+       "ExtensionPopupStyle.FULL_SCREEN -> ExtensionScreen(popup)")
+    kt("extensions/ExtensionPrefs.kt",
+       'EnumPref("extension_popup_style", ExtensionPopupStyle.DIALOG,',
+       'EnumPref("extension_popup_style", ExtensionPopupStyle.FULL_SCREEN,')
 
 
 def switch_thumb():
@@ -544,6 +482,130 @@ def background_tabs():
     kt("browser/MainActivity.kt", "DEEP_BACKGROUND_TRIM_DELAY_MS = 60000L", "DEEP_BACKGROUND_TRIM_DELAY_MS = 900000L")
 
 
+def home_page():
+    home = "browser/home/"
+    layout = home + "HomepageLayout.kt"
+    kt(layout, "val showQuickActions: Boolean = true,", "val showQuickActions: Boolean = false,")
+    kt(layout, "scope.bool(PREF_HOMEPAGE_SHOW_QUICK_ACTIONS, true)", "scope.bool(PREF_HOMEPAGE_SHOW_QUICK_ACTIONS, false)")
+
+    sections = home + "HomeSections.kt"
+    before(sections, "private fun Modifier.logoShortcut(", "internal const val FAVORITES_MAX = 15\n\n")
+    kt(sections, "    HomeSectionTitle(stringResource(R.string.home_favorites))\n    if (tiles.isEmpty()) {\n",
+       "    if (tiles.isEmpty()) {\n")
+    kt(sections, "            showAdd = true,\n", "            showAdd = tiles.size < FAVORITES_MAX,\n")
+
+    preview = home + "HomepagePreview.kt"
+    kt(preview, "                            HomeSectionTitle(stringResource(R.string.home_favorites))\n", "")
+    kt(preview, "private const val PREVIEW_COLUMNS = 3", "private const val PREVIEW_COLUMNS = 5")
+
+    clint = home + "ClintHome.kt"
+    kt(clint, "else (gridWidth / tileWidth).toInt().coerceIn(if (isDesktop) 2 else 3, 6)",
+       "else if (isDesktop) (gridWidth / tileWidth).toInt().coerceIn(2, 6) else 5")
+    after(clint, "    fun commitTiles(updated: List<HomeTile>, icon: Pair<String, Bitmap>? = null) {\n",
+          "        if (updated.size > FAVORITES_MAX && updated.size > tiles.size) {\n"
+          "            Toast.makeText(context, \"Favorites are full (5x3)\", Toast.LENGTH_SHORT).show()\n"
+          "            return\n"
+          "        }\n")
+    imports(clint, "android.widget.Toast")
+
+    favorite = "browser/delegates/MainFavoriteDelegate.kt"
+    after(favorite, "        val tiles = HomeTileStore.load(appContext, tileProfile)\n",
+          "        if (tiles.size >= FAVORITES_MAX) {\n"
+          "            runOnUiThread { showClintSnackbar(message = \"Favorites are full (5x3)\") }\n"
+          "            return@execute\n"
+          "        }\n")
+    imports(favorite, "com.jhaiian.clint.browser.home.FAVORITES_MAX")
+
+
+def pinned_order():
+    path = "extensions/ClintExtensions.kt"
+    after(path, "    var pinnedIds by mutableStateOf<Set<String>>(emptySet())\n        private set\n",
+          "    var pinnedOrder by mutableStateOf<List<String>>(emptyList())\n        private set\n")
+    after(path, "        pinnedIds = prefs.getStringSet(PINNED_PREF, null)?.toSet().orEmpty()\n",
+          "        pinnedOrder = prefs.getString(\"pinned_extensions_order\", null)?.split(',').orEmpty()\n")
+    kt(path, "        pinnedIds = next\n",
+       "        val order = (pinnedOrder + extensions.map { it.id }).distinct().filter { it in next && it != id }\n"
+       "        pinnedOrder = if (pinned) order + id else order\n"
+       "        pinnedIds = next\n")
+    kt(path, ".edit().putStringSet(PINNED_PREF, next).apply()",
+       ".edit().putStringSet(PINNED_PREF, next)\n"
+       "            .putString(\"pinned_extensions_order\", pinnedOrder.joinToString(\",\")).apply()")
+    kt("browser/AddressBarComposables.kt",
+       "        it.id in pinnedIds && it.status == ExtensionStatus.ON && (!isIncognito || it.allowedInPrivate)\n    }\n",
+       "        it.id in pinnedIds && it.status == ExtensionStatus.ON && (!isIncognito || it.allowedInPrivate)\n"
+       "    }.sortedBy { ClintExtensions.pinnedOrder.indexOf(it.id) }\n")
+
+
+def long_press_select():
+    path = "tabs/TabDragState.kt"
+    after(path, "    var gridOriginInRoot: Offset = Offset.Zero\n",
+          "    var heldKey by mutableStateOf<String?>(null)\n")
+    text = read(SRC + path)
+    start = text.find("    .pointerInput(originKey) {\n")
+    if start < 0:
+        fail(f"{path}: long press drag not found")
+    FILES[SRC + path] = text[:start] + """    .pointerInput(originKey) {
+        var touchStart = Offset.Zero
+        var pressOrigin = Offset.Zero
+        var pending = Offset.Zero
+        fun release() {
+            if (dragState.heldKey == originKey) dragState.heldKey = null
+        }
+        try {
+            detectDragGesturesAfterLongPress(
+                onDragStart = { offset ->
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    touchStart = offset
+                    pressOrigin = dragState.handleOrigins[originKey] ?: Offset.Zero
+                    pending = Offset.Zero
+                    if (!dragState.active) {
+                        dragState.heldKey = originKey
+                        onLongPress()
+                    }
+                },
+                onDrag = { change, amount ->
+                    change.consume()
+                    if (isLifted()) {
+                        dragState.drag(amount)
+                        onMove()
+                    } else {
+                        pending += amount
+                        if (pending.getDistance() > viewConfiguration.touchSlop) {
+                            val origin = dragState.handleOrigins[originKey] ?: pressOrigin
+                            onLift(touchStart + pressOrigin - origin)
+                            if (isLifted()) {
+                                dragState.drag(pending)
+                                onMove()
+                            }
+                        }
+                    }
+                },
+                onDragEnd = {
+                    release()
+                    if (isLifted()) onDrop()
+                },
+                onDragCancel = {
+                    release()
+                    if (isLifted()) onCancel()
+                }
+            )
+        } finally {
+            release()
+        }
+    }
+"""
+
+    path = "tabs/TabMenuScreen.kt"
+    kt(path, "longPressDragModifier = if (dragAllowed) {\n",
+       "longPressDragModifier = if (dragAllowed || dragState.heldKey == groupCardOriginKey(group.id)) {\n")
+    kt(path, "val cardDragModifier = if (dragAllowed) {\n",
+       "val cardDragModifier = if (dragAllowed || dragState.heldKey == tabCardOriginKey(preview.id)) {\n")
+    kt(path, "onLift = { offset -> dragState.startGroup(",
+       "onLift = { offset -> uiState.exitSelectionMode(); dragState.startGroup(")
+    kt(path, "onLift = { offset -> dragState.start(tabId,",
+       "onLift = { offset -> uiState.exitSelectionMode(); dragState.start(tabId,")
+
+
 def new_files():
     added = []
     for source in sorted(ADD.rglob("*.kt")):
@@ -560,7 +622,8 @@ def main():
     added = new_files()
     for step in (firefox_theme, firefox_menu, pinned_icons_and_limit, new_tab_button,
                  extension_popup, switch_thumb, tabs_next_to_current, range_selection, long_press_menu,
-                 direct_open, tab_tray, pin_to_home, background_tabs, ftl_icons, ftl_identity):
+                 direct_open, tab_tray, pin_to_home, background_tabs, home_page, pinned_order, long_press_select,
+                 ftl_icons, ftl_identity):
         step()
         print("ok", step.__name__)
     for path, text in FILES.items():
