@@ -51,8 +51,14 @@ jobs:
         working-directory: upstream
         run: ./gradlew assembleFossRelease -PonlyAbi=arm64-v8a
 
+      - name: Rename APK
+        working-directory: upstream/app
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' build.gradle.kts)
+          mv build/outputs/apk/foss/release/*.apk "build/outputs/apk/foss/release/FTL-Gecko-$V-arm64-v8a.apk"
+
       - uses: actions/upload-artifact@v7
         with:
-          name: ClintGecko-arm64
+          name: FTL-Gecko-arm64
           path: upstream/app/build/outputs/apk/foss/release/*.apk
           if-no-files-found: error

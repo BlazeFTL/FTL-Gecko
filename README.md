@@ -1,247 +1,134 @@
 <div align="center">
 
-<img src="docs/icon.png" width="120" alt="Clint Gecko logo" />
+<img src="docs/ftl/banner.png" width="100%" alt="FTL Gecko" />
 
-# Clint Gecko
+<br/>
 
-**Customizable Layered Internet Navigation Tool**
+<img src="docs/ftl/icon.svg" width="88" alt="FTL Gecko icon" />
 
-Android Firefox-based browser with ADM, media capture, and extensions.
+# FTL Gecko
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blueviolet.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-blueviolet.svg)](https://developer.android.com)
-[![Stable](https://img.shields.io/badge/Stable-1.0.9-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.9)
-[![Beta](https://img.shields.io/badge/Beta-1.0.9-blueviolet.svg)](https://github.com/jhaiian/ClintGecko/releases/tag/v1.0.9)
-[![Downloads](https://img.shields.io/github/downloads/jhaiian/ClintGecko/total?color=blueviolet)](https://github.com/jhaiian/ClintGecko/releases)
-[![Open Source](https://img.shields.io/badge/Open%20Source-Yes-blueviolet.svg)](https://github.com/jhaiian/ClintGecko)
+**A Firefox-engine Android browser for power users.**<br/>
+[Clint Gecko](https://github.com/jhaiian/ClintGecko), patched with a Firefox-style menu, better extensions and faster tab control.
 
-<a href="https://trendshift.io/repositories/301608?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-301608" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/301608/daily?language=Kotlin" alt="jhaiian%2FClintGecko | Trendshift" width="250" height="55"/></a>
+[![Build](https://github.com/BlazeFTL/FTL-Gecko/actions/workflows/BuildFork.yml/badge.svg)](https://github.com/BlazeFTL/FTL-Gecko/actions/workflows/BuildFork.yml)
+![Android](https://img.shields.io/badge/Android-8.0%2B-8B5CF6?logo=android&logoColor=white)
+![ABI](https://img.shields.io/badge/ABI-arm64--v8a-8B5CF6)
+![GeckoView](https://img.shields.io/badge/Engine-GeckoView-8B5CF6?logo=firefoxbrowser&logoColor=white)
+[![License](https://img.shields.io/badge/License-GPLv3-8B5CF6)](LICENSE)
 
-<img src="docs/banner.png" width="900" alt="Clint Gecko, built for people who want more" />
+[![Get the APK](https://img.shields.io/badge/Get%20the%20APK-GitHub%20Actions-160E2E?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/BlazeFTL/FTL-Gecko/actions/workflows/BuildFork.yml)
 
 </div>
-
----
-
-## What is Clint Gecko?
-Clint Gecko is an open-source Firefox-based browser with a built-in ADM (Advanced Download Manager) and Media Capture. The goal of Clint Gecko is to be your ultimate all-in-one browser while remaining pleasant to use and highly customizable. With every update, Clint Gecko continues to get closer to that goal.
-
-The Jhaiian ecosystem offers up to 500 possible theme combinations, allowing you to personalize your browsing experience to your liking.
-
-Privacy is also a priority. Clint Gecko is configured to opt out of GeckoView and Mozilla telemetry, preventing telemetry data from being sent to Mozilla through those services. Clint itself doesn't collect your personal data because it has no backend, analytics, or data collection servers. Everything is designed to work directly on your device.
-
-Official fork of [Clint Browser](https://github.com/jhaiian/ClintBrowser).
-
-If you want a lighter version built on Android WebView, check out the original [Clint Browser](https://github.com/jhaiian/ClintBrowser).
-
-Built and maintained by **[@jhaiian](https://github.com/jhaiian)** — a solo developer from the Philippines 🇵🇭
 
 ---
 
 ## Screenshots
 
-<div align="center">
-  <table>
-    <tr>
-      <td align="center"><img src="docs/screenshots/01_extension_support.png" width="180" alt="Extension Support" /></td>
-      <td align="center"><img src="docs/screenshots/02_extension_popup.png" width="180" alt="Extension Pop up" /></td>
-      <td align="center"><img src="docs/screenshots/03_media_capture.png" width="180" alt="Media Capture" /></td>
-      <td align="center"><img src="docs/screenshots/04_advance_download_manager.png" width="180" alt="Advanced Download Manager" /></td>
-      <td align="center"><img src="docs/screenshots/05_extension_in_the_menu.png" width="180" alt="Extension In the menu" /></td>
-    </tr>
-  </table>
-</div>
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/ftl/screenshots/menu.png" alt="Firefox-style menu" /><br/><sub><b>Firefox menu</b></sub></td>
+    <td align="center" width="33%"><img src="docs/ftl/screenshots/extensions.png" alt="Extensions page" /><br/><sub><b>Extensions</b></sub></td>
+    <td align="center" width="33%"><img src="docs/ftl/screenshots/mod-settings.png" alt="Mod Settings" /><br/><sub><b>Mod Settings</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/ftl/screenshots/tabs.png" alt="Tab tray" /><br/><sub><b>Tab tray</b></sub></td>
+    <td align="center" width="33%"><img src="docs/ftl/screenshots/tab-menu.png" alt="Tab tray menu" /><br/><sub><b>Tray menu</b></sub></td>
+    <td align="center" width="33%"><img src="docs/ftl/screenshots/pin-home.png" alt="Pin to Home Screen" /><br/><sub><b>Pin options</b></sub></td>
+  </tr>
+</table>
 
 ---
 
 ## Features
 
-### 🦊 Gecko Engine
+### <img src="docs/ftl/icons/menu.svg" width="22" alt="" /> Firefox-style menu
 
-- Powered by GeckoView, the Firefox engine
-- GeckoView and Mozilla telemetry are opted out
+- Compact corner menu with navigation row, **More** section and On/Off pills.
+- Reorder or hide items with the pencil next to **Settings**.
+- Turns on when a Firefox accent is selected: **Purple**, **Red** or **Blue**.
 
-### 🧩 Extensions
+### <img src="docs/ftl/icons/extension.svg" width="22" alt="" /> Extensions
 
-- Install Firefox extensions directly in the browser
-- Browse the Firefox add-on store or open an `.xpi` file
-- Choose whether an extension can run in incognito tabs
-- Open an extension's options page from the extension manager
-- Update extensions automatically, with a Wi-Fi only option
+- Extensions page inside the menu with badges, sorting and toolbar pin.
+- Long press an extension to pin it. Up to 3 pinned on phones.
+- Pinned buttons show the extension's live icon.
+- Popups open full screen, and their dropdowns work.
 
-### 🎧 Background Playback
+### <img src="docs/ftl/icons/tabs.svg" width="22" alt="" /> Tabs
 
-- Keep audio and video playing when you switch apps or lock your screen
-- Control playback from the media notification
-- Can be turned on or off in the browser settings
+- New tabs open next to the current one.
+- Long press a second tab to select the whole range.
+- **New tab at end**, jump to top and jump to bottom in the tab tray.
+- Add a tab to home page favorites with **Pin to Home Screen**.
+- Optional **+** button on the toolbar.
 
-### 🎬 Media Capture
+### <img src="docs/ftl/icons/bolt.svg" width="22" alt="" /> Background tabs
 
-- Detects video, audio, and subtitle streams on webpages you visit
-- Supports normal video, HLS/M3U8, and DASH streams
-- Download detected media directly from the browser
-- Send videos to [Lucky](https://github.com/jhaiian/Lucky), the video player from the same developer
+- Links opened in the background load right away.
+- Blank pages reload by themselves.
+- More tabs stay live. Idle unpinned tabs unload after 15 minutes.
 
-### 🧲 Grabber
+### <img src="docs/ftl/icons/touch.svg" width="22" alt="" /> Long press menu
 
-- Scan any web page and list the videos, images, audio, documents, archives, and more on it
-- Follow links to other pages on the same site with a scan depth of up to 3
-- Filter by file type, your own extensions, search, and minimum size
-- Preview images, videos, audio, and subtitles before you download
-- Select everything you want and download it all at once, or add it paused
+- Link and image menu centered on screen.
+- Reorder or hide its actions.
 
-### ⬇️ ADM (Advanced Download Manager)
+### <img src="docs/ftl/icons/download.svg" width="22" alt="" /> Downloads
 
-- Multi-threaded and multi-part downloads
-- Pause and resume
-- Download scheduler
-- Speed limiter
-- Custom download locations
+- Links for your chosen download manager open directly, without a prompt.
 
-### 🎨 UI & Customization
+### <img src="docs/ftl/icons/palette.svg" width="22" alt="" /> Identity
 
-Clint Gecko is built with **Material 3** and **Jetpack Compose**, with a highly customizable interface.
+- New lightning launcher icons and Firefox color themes.
+- Own package, `com.blaze.ftl.gecko`, so it installs beside Clint Gecko.
 
-- 50 accent colors
-- Light and Dark themes
-- 5 surface intensities
-- **In total, 500 possible theme combinations**
-- Custom themes: create your own Light and Dark palettes with a live preview
-- App icon: pick from nine launcher icons
-
-### 🔒 Privacy & Security
-
-- Enhanced Tracking Protection and Total Cookie Protection
-- Tracking protection: strip tracking parameters, fingerprinting protection, Global Privacy Control, and WebRTC leak protection
-- Secure DNS over HTTPS with Cloudflare, Google, Quad9, or your own provider
-- App lock with your fingerprint, face, or screen lock
-- Block screenshots and screen recording
-- Incognito keyboard
-- Auto-clear clipboard
-- Clear data on exit
-- Strict certificate checking
-- No backend, analytics, or data collection. See the [Privacy Policy](PRIVACY_POLICY.md)
-
-### 🚫 Website Blocker
-
-- Blocks pornography, gambling, and other unwanted categories
-- Category-based filter lists from HaGeZi (gambling, malware, piracy, pornography, scam, and social)
-- Add your own custom websites to block
-
-### 👤 Profiles
-
-- Stay signed in to several accounts on the same website at the same time
-- Each profile keeps its own cookies, logins, and site data
-- Pick a profile when opening a new tab
-- Give each profile its own name and color
-
-### 🔗 Shortcuts
-
-- Add any website to your home screen with a custom name and icon
-- Frameless mode hides the search bar and bottom bar for an app-like feel
-- Manage all your shortcuts in one place with the built-in Shortcut Manager
-- Open a shortcut as its own app, with its own name, icon, and theme color
-- Icon editor, folders, and custom settings for each shortcut
-- Share a link or text to a shortcut from any app
-
-### 📱 Home Screen Widgets
-
-- Search bar, bookmarks, downloads, quick actions, recent pages, and shortcuts
-- Match your Clint theme and accent color, and switch between light and dark with your phone
-
-### 🌐 Browser
-
-- Multi-tab browsing
-- Tab groups
-- Incognito mode
-- Reader Mode
-- Desktop Mode
-- Popup protection
-- Data Saver
-- On-device page translation
-
-> Just download the app and explore it yourself.
+> Upstream features such as the download manager, media capture, Grabber, profiles and website blocker are included.
 
 ---
 
-## Donations
+## Mod Settings
 
-### Help Keep Clint Free Forever 💜
+Open **Menu → Mod Settings**. All are on by default.
 
-Clint is an independent, open-source project built by one developer who believes everyone deserves a customizable browsing experience without ads, paywalls, or locked features.
-
-Your donations help support continued development, maintenance, and future improvements. Every contribution, no matter how small, means a lot and helps keep Clint moving forward.
-
-Clint will always remain free. Thank you for being part of this journey. 💜
-
-[![Patreon](https://img.shields.io/badge/Support%20me-Patreon-orange?style=for-the-badge&logo=patreon)](https://patreon.com/Jhaiian)
-[![Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-red?style=for-the-badge&logo=ko-fi)](https://ko-fi.com/jhaiian)
-[![Buy Me a Coffee](https://img.shields.io/badge/Support%20me-Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/jhaiian)
-[![PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal)](https://paypal.me/jhaiian)
-[![InstaPay QR](https://img.shields.io/badge/InstaPay%20QR-Philippines%20only-7C3AED?style=for-the-badge)](https://github.com/jhaiian/jhaiian/blob/main/docs/Insta%20Pay.jpg)
+| Switch | Effect |
+|---|---|
+| New tab next to current tab | Opens new tabs after the current one |
+| Long press to select range | Range select in tab selection |
+| Center long press menu | Centered, editable link and image menu |
 
 ---
 
-## Requirements
+## Install
 
-- Android 8.0 (API 26) or higher
-
----
-
-## Installation
-
-Download the latest APK from GitHub, or get Clint Gecko from Orion Store or Obtainium to receive updates automatically.
-
-<a href="https://github.com/jhaiian/ClintGecko/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80" /></a>
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/jhaiian/ClintGecko"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80" /></a>
-<a href="https://rookieenough.github.io/Orion-Data/app/?id=clintgecko"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="58" /></a>
+1. Open [**Actions → Build Fork**](https://github.com/BlazeFTL/FTL-Gecko/actions/workflows/BuildFork.yml).
+2. Tap **Run workflow**. Leave `ref` as `main` for the latest upstream.
+3. Download the **FTL-Gecko-arm64** artifact.
+4. Unzip and install the APK.
 
 ---
 
-## Contributing
+## <img src="docs/ftl/icons/build.svg" width="22" alt="" /> How it is built
 
-Contributions, bug reports, and feature requests are welcome.
+```text
+jhaiian/ClintGecko  →  patch.py + patch_files/  →  Gradle  →  FTL-Gecko APK
+```
 
-1. [Open an issue](https://github.com/jhaiian/ClintGecko/issues) to report a bug or suggest a feature.
-2. Fork the repo and create a branch for your change.
-3. Submit a pull request with a clear description.
-
-To report a crash, use the built‑in **Debug & Crash Reports** screen. It generates a pre‑filled GitHub issue template with your device info and crash log. For more details, see [Contributing.md](https://github.com/jhaiian/ClintGecko/blob/main/Contributing.md).
-
----
-
-## Community
-
-Join the official Clint Gecko community on Discord and Reddit to share feedback, report bugs, and connect with other users.
-
-- **Discord** – [discord.gg/4kUe4yPQ32](https://discord.gg/4kUe4yPQ32)
-- **Reddit** – [reddit.com/r/ClintBrowser](https://reddit.com/r/ClintBrowser)
+| Path | Purpose |
+|---|---|
+| `patch.py` | Edits upstream sources. Writes nothing if any patch fails to match |
+| `patch_files/` | New Kotlin files added to upstream |
+| `.github/workflows/BuildFork.yml` | Fetches upstream, patches, builds, uploads |
 
 ---
 
-## Star History
+## Credits and license
 
-<a href="https://www.star-history.com/?repos=clintgecko%2Fclintgecko%2Cjhaiian%2Fclintgecko&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=clintgecko/clintgecko%2Cjhaiian/clintgecko&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=clintgecko/clintgecko%2Cjhaiian/clintgecko&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=clintgecko/clintgecko%2Cjhaiian/clintgecko&type=date&legend=top-left" />
- </picture>
-</a>
+- Based on [**Clint Gecko**](https://github.com/jhaiian/ClintGecko) by [@jhaiian](https://github.com/jhaiian).
+- Licensed under [GPLv3](LICENSE). Library credits are in [Attribution.md](Attribution.md).
+- "Clint" and "Clint Gecko" names and branding belong to their author. FTL Gecko is an unofficial fork.
 
----
-
-## License
-
-The source code of this project is licensed under the [GNU General Public License v3.0 (GPLv3)](https://github.com/jhaiian/ClintGecko/blob/main/LICENSE).  
-
-The names "Clint" and "Clint Gecko," the logo, screenshots, and all related branding assets are **trademarks** or **proprietary assets** of the author and are **not licensed under the GPL**. Use of these assets requires explicit permission from the author.
-
-All libraries used in this app have their own licenses. Please comply with their respective license terms. See [Attribution.md](https://github.com/jhaiian/ClintGecko/blob/main/Attribution.md) for details.
-
----
-
-## Legal
-
-- [Privacy Policy](PRIVACY_POLICY.md)
-- [Terms of Service](TERMS_OF_SERVICE.md)
+<div align="center">
+<br/>
+<sub>Maintained by <a href="https://github.com/BlazeFTL">BlazeFTL</a></sub>
+</div>
