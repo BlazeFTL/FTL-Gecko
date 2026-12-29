@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">بعد يوم واحد</string>
     <string name="delete_inactive_tabs_summary_1_week">بعد أسبوع واحد</string>
     <string name="delete_inactive_tabs_summary_1_month">بعد شهر واحد</string>
+    <string name="open_tabs_next_to_current_title">فتح علامات التبويب بجوار الحالية</string>
+    <string name="open_tabs_next_to_current_summary">تظهر علامات التبويب المفتوحة من صفحة ما بجوارها وليس في آخر القائمة</string>
     <string name="frameless_shortcut_title">بلا إطار</string>
     <string name="frameless_shortcut_summary">إخفاء شريط البحث والشريط السفلي عند فتح اختصار من الشاشة الرئيسية</string>
     <string name="shortcut_separate_app_title">فتح كتطبيق مستقل</string>
@@ -519,6 +521,8 @@
     <string name="menu_customization_grid_labels_desc">إظهار الأسماء في شبكة الإجراءات السريعة</string>
     <string name="menu_customization_actions_bottom">الإجراءات في الأسفل</string>
     <string name="menu_customization_actions_bottom_desc">عرض شريط التنقل والإجراءات السريعة أسفل القائمة</string>
+    <string name="menu_customization_reverse_order">عكس ترتيب القائمة</string>
+    <string name="menu_customization_reverse_order_desc">وضع الإعدادات في الأعلى وعرض عناصر القائمة بترتيب معكوس</string>
     <string name="menu_customization_nav_bar">شريط التنقل</string>
     <string name="menu_customization_nav_bar_desc">انقر على زر لاستبداله بآخر</string>
     <string name="menu_customization_show_nav_bar">إظهار شريط التنقل</string>
@@ -1365,6 +1369,11 @@
     <string name="bookmarks_save_to_title">حفظ في</string>
     <string name="bookmarks_delete_confirm_message_folders">حذف %d من العناصر؟ سيتم أيضًا حذف الإشارات المرجعية والمجلدات الموجودة داخل المجلدات المحددة.</string>
     <string name="bookmarks_folder_empty">هذا المجلد فارغ</string>
+    <string name="bookmarks_menu_select">تحديد</string>
+    <string name="bookmarks_edit_title">تعديل الإشارة المرجعية</string>
+    <string name="bookmarks_edit_exists">هذا العنوان محفوظ بالفعل في الإشارات المرجعية</string>
+    <string name="bookmarks_open_all_tabs">فتح الكل في علامات تبويب جديدة</string>
+    <string name="bookmarks_open_all_incognito">فتح الكل في التصفح المتخفي</string>
     <string name="bookmarks_folder_item_count">%d عنصرًا</string>
     <string name="bookmarks_add_fab_desc">إضافة إشارة مرجعية أو مجلد</string>
     <string name="bookmarks_fab_add_folder">إضافة مجلد</string>
@@ -2233,7 +2242,7 @@
     <string name="parental_ext_page_title">صفحة الإضافة مقفلة</string>
     <string name="parental_ext_page_message">صفحات الإضافات محمية بالرقابة الأبوية.</string>
     <string name="parental_controls_title">الرقابة الأبوية</string>
-    <string name="parental_controls_summary">اختر ما يتطلب كلمة مرور: حاجب المواقع والإضافات والسجل واستعادة النسخ الاحتياطية</string>
+    <string name="parental_controls_summary">اختر ما يتطلب كلمة مرور: حاجب المواقع والإضافات والسجل والتصفح المتخفي واستعادة النسخ الاحتياطية</string>
     <string name="parental_controls_section_password">كلمة المرور</string>
     <string name="parental_controls_description">اختر كلمة مرور لا يعرفها غيرك. وبمجرد تعيينها، ستطلبها التغييرات التي قد تُضعف حمايتك أولًا.</string>
     <string name="parental_controls_section_protects">ما الذي تحميه</string>
@@ -2243,7 +2252,10 @@
     <string name="parental_history_title">السجل مقفل</string>
     <string name="parental_history_message">حذف السجل محمي بالرقابة الأبوية.</string>
     <string name="parental_history_exit_message">المسح التلقائي للسجل محمي بالرقابة الأبوية.</string>
+    <string name="parental_incognito_title">التصفح المتخفي مقفل</string>
+    <string name="parental_incognito_message">علامات التبويب المتخفية محمية بالرقابة الأبوية.</string>
     <string name="parental_controls_protects_history">حذف السجل، في «السجل» أو اقتراحات البحث أو «حذف بيانات التصفح»</string>
+    <string name="parental_controls_protects_incognito">فتح علامات التبويب المتخفية أو العودة إليها</string>
     <string name="parental_controls_switch_off_title">إيقاف الحماية لـ %1$s؟</string>
     <string name="parental_controls_switch_off_message">لن يطلب %1$s كلمة مرور الرقابة الأبوية بعد الآن.</string>
     <string name="parental_controls_areas_hint">يؤدي إيقاف الحماية لأحد المجالات إلى طلب كلمة المرور.</string>
@@ -3421,4 +3433,14 @@
     <string name="devtools_pick_element">اختيار عنصر</string>
     <string name="devtools_pick_hint">المس عنصرًا في الصفحة لفحصه</string>
     <string name="devtools_body_view">عرض المحتوى كاملًا</string>
+    <string name="hold_menu_title">تخصيص قائمة الضغط المطوّل</string>
+    <string name="hold_menu_settings_summary">انقل قائمة الضغط المطوّل إلى المنتصف أو غيّر ترتيبها</string>
+    <string name="hold_menu_position">الموضع</string>
+    <string name="hold_menu_position_bottom">الأسفل</string>
+    <string name="hold_menu_position_center">المنتصف</string>
+    <string name="hold_menu_description">اسحب لإعادة الترتيب، وأوقف الإجراءات التي لا تستخدمها.</string>
+    <string name="hold_menu_links">الروابط</string>
+    <string name="hold_menu_images">الصور</string>
+    <string name="hold_menu_reset_title">إعادة ضبط قائمة الضغط المطوّل؟</string>
+    <string name="hold_menu_reset_message">سيؤدي هذا إلى استعادة الموضع والترتيب والإجراءات الافتراضية.</string>
 </resources>

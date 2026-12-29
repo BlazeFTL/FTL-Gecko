@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Setelah 1 hari</string>
     <string name="delete_inactive_tabs_summary_1_week">Setelah 1 minggu</string>
     <string name="delete_inactive_tabs_summary_1_month">Setelah 1 bulan</string>
+    <string name="open_tabs_next_to_current_title">Buka tab di sebelah tab saat ini</string>
+    <string name="open_tabs_next_to_current_summary">Tab yang dibuka dari suatu halaman muncul di sebelahnya, bukan di akhir daftar</string>
     <string name="frameless_shortcut_title">Tanpa bingkai</string>
     <string name="frameless_shortcut_summary">Sembunyikan kolom penelusuran dan bilah bawah saat pintasan dibuka dari layar utama</string>
     <string name="shortcut_separate_app_title">Buka sebagai aplikasi terpisah</string>
@@ -484,6 +486,8 @@
     <string name="menu_customization_grid_labels_desc">Tampilkan nama di petak aksi cepat</string>
     <string name="menu_customization_actions_bottom">Aksi di bagian bawah</string>
     <string name="menu_customization_actions_bottom_desc">Tampilkan bilah navigasi dan aksi cepat di bagian bawah menu</string>
+    <string name="menu_customization_reverse_order">Balik urutan menu</string>
+    <string name="menu_customization_reverse_order_desc">Taruh Setelan di bagian atas dan balik urutan item menu</string>
     <string name="menu_customization_nav_bar">Bilah navigasi</string>
     <string name="menu_customization_nav_bar_desc">Ketuk tombol untuk menggantinya dengan tombol lain</string>
     <string name="menu_customization_show_nav_bar">Tampilkan bilah navigasi</string>
@@ -1344,6 +1348,11 @@
     <string name="bookmarks_save_to_title">Simpan ke</string>
     <string name="bookmarks_delete_confirm_message_folders">Hapus %d item? Bookmark dan folder di dalam folder yang dipilih juga akan dihapus.</string>
     <string name="bookmarks_folder_empty">Folder ini kosong</string>
+    <string name="bookmarks_menu_select">Pilih</string>
+    <string name="bookmarks_edit_title">Edit bookmark</string>
+    <string name="bookmarks_edit_exists">Alamat itu sudah ada di bookmark</string>
+    <string name="bookmarks_open_all_tabs">Buka semua di tab baru</string>
+    <string name="bookmarks_open_all_incognito">Buka semua di tab Samaran</string>
     <string name="bookmarks_folder_item_count">%d item</string>
     <string name="bookmarks_add_fab_desc">Tambah bookmark atau folder</string>
     <string name="bookmarks_fab_add_folder">Tambah Folder</string>
@@ -2165,7 +2174,7 @@
     <string name="parental_ext_page_title">Halaman ekstensi terkunci</string>
     <string name="parental_ext_page_message">Halaman ekstensi dilindungi kontrol orang tua.</string>
     <string name="parental_controls_title">Kontrol orang tua</string>
-    <string name="parental_controls_summary">Pilih apa yang memerlukan sandi: Pemblokir Situs, ekstensi, histori, dan pemulihan cadangan</string>
+    <string name="parental_controls_summary">Pilih apa yang memerlukan sandi: Pemblokir Situs, ekstensi, histori, mode Samaran, dan pemulihan cadangan</string>
     <string name="parental_controls_section_password">SANDI</string>
     <string name="parental_controls_description">Pilih sandi yang hanya Anda ketahui. Setelah diatur, perubahan yang dapat melemahkan perlindungan akan meminta sandi ini terlebih dahulu.</string>
     <string name="parental_controls_section_protects">YANG DILINDUNGI</string>
@@ -2175,7 +2184,10 @@
     <string name="parental_history_title">Histori terkunci</string>
     <string name="parental_history_message">Menghapus histori dilindungi kontrol orang tua.</string>
     <string name="parental_history_exit_message">Penghapusan histori otomatis dilindungi kontrol orang tua.</string>
+    <string name="parental_incognito_title">Mode Samaran terkunci</string>
+    <string name="parental_incognito_message">Tab Samaran dilindungi kontrol orang tua.</string>
     <string name="parental_controls_protects_history">Menghapus histori, dari Histori, saran penelusuran, atau Hapus data penjelajahan</string>
+    <string name="parental_controls_protects_incognito">Membuka tab Samaran, atau beralih kembali ke tab tersebut</string>
     <string name="parental_controls_switch_off_title">Matikan perlindungan untuk %1$s?</string>
     <string name="parental_controls_switch_off_message">%1$s tidak akan lagi meminta sandi orang tua.</string>
     <string name="parental_controls_areas_hint">Mematikan perlindungan untuk suatu bagian akan meminta sandi.</string>
@@ -3329,4 +3341,14 @@
     <string name="devtools_pick_element">Pilih elemen</string>
     <string name="devtools_pick_hint">Ketuk elemen di halaman untuk memeriksanya</string>
     <string name="devtools_body_view">Lihat isi lengkap</string>
+    <string name="hold_menu_title">Sesuaikan Menu Tekan Lama</string>
+    <string name="hold_menu_settings_summary">Pindahkan menu tekan lama ke tengah, atau ubah urutannya</string>
+    <string name="hold_menu_position">Posisi</string>
+    <string name="hold_menu_position_bottom">Bawah</string>
+    <string name="hold_menu_position_center">Tengah</string>
+    <string name="hold_menu_description">Seret untuk mengurutkan. Matikan tindakan yang tidak Anda pakai.</string>
+    <string name="hold_menu_links">Link</string>
+    <string name="hold_menu_images">Gambar</string>
+    <string name="hold_menu_reset_title">Reset menu tekan lama?</string>
+    <string name="hold_menu_reset_message">Tindakan ini akan mengembalikan posisi, urutan, dan tindakan ke setelan default.</string>
 </resources>

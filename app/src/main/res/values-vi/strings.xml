@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Sau 1 ngày</string>
     <string name="delete_inactive_tabs_summary_1_week">Sau 1 tuần</string>
     <string name="delete_inactive_tabs_summary_1_month">Sau 1 tháng</string>
+    <string name="open_tabs_next_to_current_title">Mở thẻ cạnh thẻ hiện tại</string>
+    <string name="open_tabs_next_to_current_summary">Thẻ mở từ một trang sẽ nằm ngay bên cạnh, không phải ở cuối danh sách</string>
     <string name="frameless_shortcut_title">Không khung</string>
     <string name="frameless_shortcut_summary">Ẩn thanh tìm kiếm và thanh dưới cùng khi mở lối tắt từ màn hình chính</string>
     <string name="shortcut_separate_app_title">Mở như ứng dụng riêng</string>
@@ -484,6 +486,8 @@
     <string name="menu_customization_grid_labels_desc">Hiện tên trong lưới thao tác nhanh</string>
     <string name="menu_customization_actions_bottom">Thao tác ở cuối</string>
     <string name="menu_customization_actions_bottom_desc">Hiện thanh điều hướng và thao tác nhanh ở cuối menu</string>
+    <string name="menu_customization_reverse_order">Đảo ngược thứ tự menu</string>
+    <string name="menu_customization_reverse_order_desc">Đưa Cài đặt lên đầu và đảo ngược thứ tự các mục trong menu</string>
     <string name="menu_customization_nav_bar">Thanh điều hướng</string>
     <string name="menu_customization_nav_bar_desc">Chạm vào một nút để đổi sang nút khác</string>
     <string name="menu_customization_show_nav_bar">Hiện thanh điều hướng</string>
@@ -1330,6 +1334,11 @@
     <string name="bookmarks_save_to_title">Lưu vào</string>
     <string name="bookmarks_delete_confirm_message_folders">Xóa %d mục? Các dấu trang và thư mục bên trong những thư mục đã chọn cũng sẽ bị xóa.</string>
     <string name="bookmarks_folder_empty">Thư mục này trống</string>
+    <string name="bookmarks_menu_select">Chọn</string>
+    <string name="bookmarks_edit_title">Chỉnh sửa dấu trang</string>
+    <string name="bookmarks_edit_exists">Địa chỉ này đã có trong dấu trang</string>
+    <string name="bookmarks_open_all_tabs">Mở tất cả trong thẻ mới</string>
+    <string name="bookmarks_open_all_incognito">Mở tất cả ở chế độ ẩn danh</string>
     <string name="bookmarks_folder_item_count">%d mục</string>
     <string name="bookmarks_add_fab_desc">Thêm dấu trang hoặc thư mục</string>
     <string name="bookmarks_fab_add_folder">Thêm thư mục</string>
@@ -2103,7 +2112,7 @@
     <string name="parental_ext_page_title">Trang tiện ích mở rộng bị khóa</string>
     <string name="parental_ext_page_message">Các trang tiện ích mở rộng được bảo vệ bằng kiểm soát của phụ huynh.</string>
     <string name="parental_controls_title">Kiểm soát của phụ huynh</string>
-    <string name="parental_controls_summary">Chọn những gì cần mật khẩu: Trình chặn trang web, tiện ích mở rộng, lịch sử và khôi phục sao lưu</string>
+    <string name="parental_controls_summary">Chọn những gì cần mật khẩu: Trình chặn trang web, tiện ích mở rộng, lịch sử, chế độ ẩn danh và khôi phục sao lưu</string>
     <string name="parental_controls_section_password">MẬT KHẨU</string>
     <string name="parental_controls_description">Hãy chọn một mật khẩu chỉ mình bạn biết. Sau khi đặt, những thay đổi có thể làm yếu đi sự bảo vệ của bạn sẽ yêu cầu mật khẩu trước.</string>
     <string name="parental_controls_section_protects">NÓ BẢO VỆ ĐIỀU GÌ</string>
@@ -2113,7 +2122,10 @@
     <string name="parental_history_title">Lịch sử đã bị khóa</string>
     <string name="parental_history_message">Việc xóa lịch sử được bảo vệ bằng kiểm soát của phụ huynh.</string>
     <string name="parental_history_exit_message">Việc tự động xóa lịch sử được bảo vệ bằng kiểm soát của phụ huynh.</string>
+    <string name="parental_incognito_title">Chế độ ẩn danh đã bị khóa</string>
+    <string name="parental_incognito_message">Thẻ ẩn danh được bảo vệ bằng kiểm soát của phụ huynh.</string>
     <string name="parental_controls_protects_history">Việc xóa lịch sử, trong Lịch sử, gợi ý tìm kiếm hoặc Xóa dữ liệu duyệt web</string>
+    <string name="parental_controls_protects_incognito">Việc mở thẻ ẩn danh hoặc chuyển lại sang các thẻ đó</string>
     <string name="parental_controls_switch_off_title">Tắt bảo vệ cho %1$s?</string>
     <string name="parental_controls_switch_off_message">%1$s sẽ không còn yêu cầu mật khẩu phụ huynh.</string>
     <string name="parental_controls_areas_hint">Tắt bảo vệ cho một mục sẽ yêu cầu mật khẩu.</string>
@@ -3266,4 +3278,14 @@
     <string name="devtools_pick_element">Chọn một phần tử</string>
     <string name="devtools_pick_hint">Chạm vào một phần tử trên trang để kiểm tra</string>
     <string name="devtools_body_view">Xem toàn bộ nội dung</string>
+    <string name="hold_menu_title">Tùy chỉnh menu nhấn giữ</string>
+    <string name="hold_menu_settings_summary">Đưa menu nhấn giữ ra giữa màn hình hoặc đổi thứ tự các mục</string>
+    <string name="hold_menu_position">Vị trí</string>
+    <string name="hold_menu_position_bottom">Dưới cùng</string>
+    <string name="hold_menu_position_center">Ở giữa</string>
+    <string name="hold_menu_description">Kéo để sắp xếp lại. Tắt những thao tác bạn không dùng.</string>
+    <string name="hold_menu_links">Liên kết</string>
+    <string name="hold_menu_images">Hình ảnh</string>
+    <string name="hold_menu_reset_title">Đặt lại menu nhấn giữ?</string>
+    <string name="hold_menu_reset_message">Thao tác này khôi phục vị trí, thứ tự và các thao tác mặc định.</string>
 </resources>

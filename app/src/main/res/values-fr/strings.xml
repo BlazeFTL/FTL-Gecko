@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Après 1 jour</string>
     <string name="delete_inactive_tabs_summary_1_week">Après 1 semaine</string>
     <string name="delete_inactive_tabs_summary_1_month">Après 1 mois</string>
+    <string name="open_tabs_next_to_current_title">Ouvrir les onglets à côté de l\'actuel</string>
+    <string name="open_tabs_next_to_current_summary">Les onglets ouverts depuis une page s\'affichent à côté d\'elle et non à la fin de la liste</string>
     <string name="frameless_shortcut_title">Sans cadre</string>
     <string name="frameless_shortcut_summary">Masquer la barre de recherche et la barre inférieure lorsqu\'un raccourci est ouvert depuis l\'écran d\'accueil</string>
     <string name="shortcut_separate_app_title">Ouvrir comme application distincte</string>
@@ -492,6 +494,8 @@
     <string name="menu_customization_grid_labels_desc">Afficher les noms dans la grille d\'actions rapides</string>
     <string name="menu_customization_actions_bottom">Actions en bas</string>
     <string name="menu_customization_actions_bottom_desc">Afficher la barre de navigation et les actions rapides en bas du menu</string>
+    <string name="menu_customization_reverse_order">Inverser l\'ordre du menu</string>
+    <string name="menu_customization_reverse_order_desc">Placer les Paramètres en haut et inverser l\'ordre des éléments du menu</string>
     <string name="menu_customization_nav_bar">Barre de navigation</string>
     <string name="menu_customization_nav_bar_desc">Appuyez sur un bouton pour le remplacer par un autre</string>
     <string name="menu_customization_show_nav_bar">Afficher la barre de navigation</string>
@@ -1338,6 +1342,11 @@
     <string name="bookmarks_save_to_title">Enregistrer dans</string>
     <string name="bookmarks_delete_confirm_message_folders">Supprimer %d élément(s)\u00A0? Les favoris et les dossiers contenus dans les dossiers sélectionnés seront également supprimés.</string>
     <string name="bookmarks_folder_empty">Ce dossier est vide</string>
+    <string name="bookmarks_menu_select">Sélectionner</string>
+    <string name="bookmarks_edit_title">Modifier le favori</string>
+    <string name="bookmarks_edit_exists">Cette adresse figure déjà dans vos favoris</string>
+    <string name="bookmarks_open_all_tabs">Tout ouvrir dans de nouveaux onglets</string>
+    <string name="bookmarks_open_all_incognito">Tout ouvrir en navigation privée</string>
     <string name="bookmarks_folder_item_count">%d éléments</string>
     <string name="bookmarks_add_fab_desc">Ajouter un favori ou un dossier</string>
     <string name="bookmarks_fab_add_folder">Ajouter un dossier</string>
@@ -2130,7 +2139,7 @@
     <string name="parental_ext_page_title">Page d\'extension verrouillée</string>
     <string name="parental_ext_page_message">Les pages d\'extensions sont protégées par le contrôle parental.</string>
     <string name="parental_controls_title">Contrôle parental</string>
-    <string name="parental_controls_summary">Choisissez ce qui nécessite un mot de passe\u00A0: bloqueur de sites web, extensions, historique et restauration de sauvegarde</string>
+    <string name="parental_controls_summary">Choisissez ce qui nécessite un mot de passe\u00A0: bloqueur de sites web, extensions, historique, navigation privée et restauration de sauvegarde</string>
     <string name="parental_controls_section_password">MOT DE PASSE</string>
     <string name="parental_controls_description">Choisissez un mot de passe que vous seul connaissez. Une fois défini, les modifications susceptibles d\'affaiblir votre protection le demanderont d\'abord.</string>
     <string name="parental_controls_section_protects">CE QUI EST PROTÉGÉ</string>
@@ -2140,7 +2149,10 @@
     <string name="parental_history_title">L\'historique est verrouillé</string>
     <string name="parental_history_message">La suppression de l\'historique est protégée par le contrôle parental.</string>
     <string name="parental_history_exit_message">L\'effacement automatique de l\'historique est protégé par le contrôle parental.</string>
+    <string name="parental_incognito_title">La navigation privée est verrouillée</string>
+    <string name="parental_incognito_message">Les onglets de navigation privée sont protégés par le contrôle parental.</string>
     <string name="parental_controls_protects_history">La suppression de l\'historique, dans Historique, les suggestions de recherche ou Supprimer les données de navigation</string>
+    <string name="parental_controls_protects_incognito">L\'ouverture d\'onglets de navigation privée, ou le retour vers ceux-ci</string>
     <string name="parental_controls_switch_off_title">Désactiver la protection pour %1$s\u00A0?</string>
     <string name="parental_controls_switch_off_message">%1$s ne demandera plus le mot de passe parental.</string>
     <string name="parental_controls_areas_hint">Désactiver la protection d\'un domaine demande le mot de passe.</string>
@@ -3298,4 +3310,14 @@
     <string name="devtools_pick_element">Sélectionner un élément</string>
     <string name="devtools_pick_hint">Touchez un élément de la page pour l\'inspecter</string>
     <string name="devtools_body_view">Voir le corps complet</string>
+    <string name="hold_menu_title">Personnaliser le menu contextuel</string>
+    <string name="hold_menu_settings_summary">Centrez le menu de l\'appui long ou changez l\'ordre de ses actions</string>
+    <string name="hold_menu_position">Position</string>
+    <string name="hold_menu_position_bottom">En bas</string>
+    <string name="hold_menu_position_center">Au centre</string>
+    <string name="hold_menu_description">Faites glisser pour réorganiser. Désactivez les actions que vous n\'utilisez pas.</string>
+    <string name="hold_menu_links">Liens</string>
+    <string name="hold_menu_images">Images</string>
+    <string name="hold_menu_reset_title">Réinitialiser le menu contextuel\u00A0?</string>
+    <string name="hold_menu_reset_message">Cela rétablit la position, l\'ordre et les actions par défaut.</string>
 </resources>

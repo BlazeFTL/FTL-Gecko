@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Depois de 1 dia</string>
     <string name="delete_inactive_tabs_summary_1_week">Depois de 1 semana</string>
     <string name="delete_inactive_tabs_summary_1_month">Depois de 1 mês</string>
+    <string name="open_tabs_next_to_current_title">Abrir abas ao lado da atual</string>
+    <string name="open_tabs_next_to_current_summary">As abas abertas a partir de uma página aparecem ao lado dela, e não no fim da lista</string>
     <string name="frameless_shortcut_title">Sem moldura</string>
     <string name="frameless_shortcut_summary">Ocultar a barra de pesquisa e a barra inferior quando um atalho for aberto pela tela inicial</string>
     <string name="shortcut_separate_app_title">Abrir como app separado</string>
@@ -492,6 +494,8 @@
     <string name="menu_customization_grid_labels_desc">Mostra os nomes na grade de ações rápidas</string>
     <string name="menu_customization_actions_bottom">Ações na parte de baixo</string>
     <string name="menu_customization_actions_bottom_desc">Mostra a barra de navegação e as ações rápidas na parte de baixo do menu</string>
+    <string name="menu_customization_reverse_order">Inverter a ordem do menu</string>
+    <string name="menu_customization_reverse_order_desc">Coloca Configurações no topo e inverte a ordem dos itens do menu</string>
     <string name="menu_customization_nav_bar">Barra de navegação</string>
     <string name="menu_customization_nav_bar_desc">Toque em um botão para trocá-lo por outro</string>
     <string name="menu_customization_show_nav_bar">Mostrar barra de navegação</string>
@@ -1352,6 +1356,11 @@
     <string name="bookmarks_save_to_title">Salvar em</string>
     <string name="bookmarks_delete_confirm_message_folders">Excluir %d item(ns)? Os favoritos e as pastas dentro das pastas selecionadas também serão excluídos.</string>
     <string name="bookmarks_folder_empty">Esta pasta está vazia</string>
+    <string name="bookmarks_menu_select">Selecionar</string>
+    <string name="bookmarks_edit_title">Editar favorito</string>
+    <string name="bookmarks_edit_exists">Esse endereço já está nos favoritos</string>
+    <string name="bookmarks_open_all_tabs">Abrir todos em novas abas</string>
+    <string name="bookmarks_open_all_incognito">Abrir todos em abas anônimas</string>
     <string name="bookmarks_folder_item_count">%d itens</string>
     <string name="bookmarks_add_fab_desc">Adicionar favorito ou pasta</string>
     <string name="bookmarks_fab_add_folder">Adicionar pasta</string>
@@ -2192,7 +2201,7 @@
     <string name="parental_ext_page_title">Página de extensão bloqueada</string>
     <string name="parental_ext_page_message">As páginas das extensões são protegidas pelo controle dos pais.</string>
     <string name="parental_controls_title">Controle dos pais</string>
-    <string name="parental_controls_summary">Escolha o que precisa de senha: bloqueador de sites, extensões, histórico e restauração de backup</string>
+    <string name="parental_controls_summary">Escolha o que precisa de senha: bloqueador de sites, extensões, histórico, modo anônimo e restauração de backup</string>
     <string name="parental_controls_section_password">SENHA</string>
     <string name="parental_controls_description">Escolha uma senha que só você conheça. Depois de definida, as mudanças que podem enfraquecer sua proteção pedem essa senha antes.</string>
     <string name="parental_controls_section_protects">O QUE ELA PROTEGE</string>
@@ -2202,7 +2211,10 @@
     <string name="parental_history_title">Histórico bloqueado</string>
     <string name="parental_history_message">Apagar o histórico é protegido pelo controle dos pais.</string>
     <string name="parental_history_exit_message">Apagar o histórico automaticamente é protegido pelo controle dos pais.</string>
+    <string name="parental_incognito_title">Modo anônimo bloqueado</string>
+    <string name="parental_incognito_message">As abas anônimas são protegidas pelo controle dos pais.</string>
     <string name="parental_controls_protects_history">Apagar o histórico, pelo Histórico, pelas sugestões de pesquisa ou em Excluir dados de navegação</string>
+    <string name="parental_controls_protects_incognito">Abrir abas anônimas ou voltar para elas</string>
     <string name="parental_controls_switch_off_title">Desativar a proteção de %1$s?</string>
     <string name="parental_controls_switch_off_message">%1$s deixará de pedir a senha dos pais.</string>
     <string name="parental_controls_areas_hint">Desativar a proteção de uma área pede a senha.</string>
@@ -3364,4 +3376,14 @@
     <string name="devtools_pick_element">Selecionar um elemento</string>
     <string name="devtools_pick_hint">Toque em um elemento da página para inspecioná-lo</string>
     <string name="devtools_body_view">Ver corpo completo</string>
+    <string name="hold_menu_title">Personalizar menu de contexto</string>
+    <string name="hold_menu_settings_summary">Centralize o menu do toque longo ou mude a ordem das ações</string>
+    <string name="hold_menu_position">Posição</string>
+    <string name="hold_menu_position_bottom">Embaixo</string>
+    <string name="hold_menu_position_center">No centro</string>
+    <string name="hold_menu_description">Arraste para reordenar. Desative as ações que você não usa.</string>
+    <string name="hold_menu_links">Links</string>
+    <string name="hold_menu_images">Imagens</string>
+    <string name="hold_menu_reset_title">Redefinir menu de contexto?</string>
+    <string name="hold_menu_reset_message">Isso restaura a posição, a ordem e as ações padrão.</string>
 </resources>

@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Через 1 день</string>
     <string name="delete_inactive_tabs_summary_1_week">Через 1 неделю</string>
     <string name="delete_inactive_tabs_summary_1_month">Через 1 месяц</string>
+    <string name="open_tabs_next_to_current_title">Открывать вкладки рядом с текущей</string>
+    <string name="open_tabs_next_to_current_summary">Вкладки, открытые со страницы, появляются рядом с ней, а не в конце списка</string>
     <string name="frameless_shortcut_title">Без рамки</string>
     <string name="frameless_shortcut_summary">Скрывать поисковую строку и нижнюю панель при открытии ярлыка с главного экрана</string>
     <string name="shortcut_separate_app_title">Открывать как отдельное приложение</string>
@@ -505,6 +507,8 @@
     <string name="menu_customization_grid_labels_desc">Показывать названия в сетке быстрых действий</string>
     <string name="menu_customization_actions_bottom">Действия внизу</string>
     <string name="menu_customization_actions_bottom_desc">Показывать панель навигации и быстрые действия внизу меню</string>
+    <string name="menu_customization_reverse_order">Обратный порядок меню</string>
+    <string name="menu_customization_reverse_order_desc">Переместить «Настройки» наверх и расположить пункты меню в обратном порядке</string>
     <string name="menu_customization_nav_bar">Панель навигации</string>
     <string name="menu_customization_nav_bar_desc">Нажмите на кнопку, чтобы заменить её другой</string>
     <string name="menu_customization_show_nav_bar">Показывать панель навигации</string>
@@ -1365,6 +1369,11 @@
     <string name="bookmarks_save_to_title">Сохранить в</string>
     <string name="bookmarks_delete_confirm_message_folders">Удалить элементов: %d? Закладки и папки внутри выбранных папок также будут удалены.</string>
     <string name="bookmarks_folder_empty">Эта папка пуста</string>
+    <string name="bookmarks_menu_select">Выбрать</string>
+    <string name="bookmarks_edit_title">Изменить закладку</string>
+    <string name="bookmarks_edit_exists">Этот адрес уже есть в закладках</string>
+    <string name="bookmarks_open_all_tabs">Открыть все в новых вкладках</string>
+    <string name="bookmarks_open_all_incognito">Открыть все в инкогнито</string>
     <string name="bookmarks_folder_item_count">Элементов: %d</string>
     <string name="bookmarks_add_fab_desc">Добавить закладку или папку</string>
     <string name="bookmarks_fab_add_folder">Добавить папку</string>
@@ -2261,7 +2270,7 @@
     <string name="parental_ext_page_title">Страница расширения заблокирована</string>
     <string name="parental_ext_page_message">Страницы расширений защищены родительским контролем.</string>
     <string name="parental_controls_title">Родительский контроль</string>
-    <string name="parental_controls_summary">Выберите, что защищать паролем: блокировщик сайтов, расширения, историю и восстановление из копии</string>
+    <string name="parental_controls_summary">Выберите, что защищать паролем: блокировщик сайтов, расширения, историю, режим инкогнито и восстановление из копии</string>
     <string name="parental_controls_section_password">ПАРОЛЬ</string>
     <string name="parental_controls_description">Выберите пароль, который знаете только вы. После этого изменения, способные ослабить защиту, будут запрашивать его.</string>
     <string name="parental_controls_section_protects">ЧТО ЗАЩИЩЕНО</string>
@@ -2271,7 +2280,10 @@
     <string name="parental_history_title">История заблокирована</string>
     <string name="parental_history_message">Удаление истории защищено родительским контролем.</string>
     <string name="parental_history_exit_message">Автоматическая очистка истории защищена родительским контролем.</string>
+    <string name="parental_incognito_title">Режим инкогнито заблокирован</string>
+    <string name="parental_incognito_message">Вкладки инкогнито защищены родительским контролем.</string>
     <string name="parental_controls_protects_history">Удаление истории — в разделе «История», в подсказках поиска и в «Удалить данные браузера»</string>
+    <string name="parental_controls_protects_incognito">Открытие вкладок инкогнито и возврат к ним</string>
     <string name="parental_controls_switch_off_title">Отключить защиту: %1$s?</string>
     <string name="parental_controls_switch_off_message">Для раздела «%1$s» родительский пароль больше не будет запрашиваться.</string>
     <string name="parental_controls_areas_hint">Чтобы отключить защиту раздела, потребуется пароль.</string>
@@ -3440,4 +3452,14 @@
     <string name="devtools_pick_element">Выбрать элемент</string>
     <string name="devtools_pick_hint">Нажмите на элемент страницы, чтобы изучить его</string>
     <string name="devtools_body_view">Открыть тело целиком</string>
+    <string name="hold_menu_title">Настроить меню удержания</string>
+    <string name="hold_menu_settings_summary">Переместите меню долгого нажатия в центр или измените порядок пунктов</string>
+    <string name="hold_menu_position">Расположение</string>
+    <string name="hold_menu_position_bottom">Снизу</string>
+    <string name="hold_menu_position_center">По центру</string>
+    <string name="hold_menu_description">Перетаскивайте, чтобы изменить порядок. Отключите ненужные действия.</string>
+    <string name="hold_menu_links">Ссылки</string>
+    <string name="hold_menu_images">Изображения</string>
+    <string name="hold_menu_reset_title">Сбросить меню удержания?</string>
+    <string name="hold_menu_reset_message">Расположение, порядок и действия вернутся к значениям по умолчанию.</string>
 </resources>

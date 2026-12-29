@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">Después de 1 día</string>
     <string name="delete_inactive_tabs_summary_1_week">Después de 1 semana</string>
     <string name="delete_inactive_tabs_summary_1_month">Después de 1 mes</string>
+    <string name="open_tabs_next_to_current_title">Abrir pestañas junto a la actual</string>
+    <string name="open_tabs_next_to_current_summary">Las pestañas que abras desde una página aparecen a su lado y no al final de la lista</string>
     <string name="frameless_shortcut_title">Sin marco</string>
     <string name="frameless_shortcut_summary">Oculta la barra de búsqueda y la barra inferior al abrir un acceso directo desde la pantalla de inicio</string>
     <string name="shortcut_separate_app_title">Abrir como app independiente</string>
@@ -496,6 +498,8 @@
     <string name="menu_customization_grid_labels_desc">Muestra los nombres en la cuadrícula de acciones rápidas</string>
     <string name="menu_customization_actions_bottom">Acciones abajo</string>
     <string name="menu_customization_actions_bottom_desc">Muestra la barra de navegación y las acciones rápidas en la parte inferior del menú</string>
+    <string name="menu_customization_reverse_order">Invertir el orden del menú</string>
+    <string name="menu_customization_reverse_order_desc">Pone Configuración arriba e invierte el orden de los elementos del menú</string>
     <string name="menu_customization_nav_bar">Barra de navegación</string>
     <string name="menu_customization_nav_bar_desc">Toca un botón para cambiarlo por otro</string>
     <string name="menu_customization_show_nav_bar">Mostrar barra de navegación</string>
@@ -1356,6 +1360,11 @@
     <string name="bookmarks_save_to_title">Guardar en</string>
     <string name="bookmarks_delete_confirm_message_folders">¿Eliminar %d elemento(s)? También se eliminarán los marcadores y las carpetas dentro de las carpetas seleccionadas.</string>
     <string name="bookmarks_folder_empty">Esta carpeta está vacía</string>
+    <string name="bookmarks_menu_select">Seleccionar</string>
+    <string name="bookmarks_edit_title">Editar marcador</string>
+    <string name="bookmarks_edit_exists">Esa dirección ya está en marcadores</string>
+    <string name="bookmarks_open_all_tabs">Abrir todo en pestañas nuevas</string>
+    <string name="bookmarks_open_all_incognito">Abrir todo en incógnito</string>
     <string name="bookmarks_folder_item_count">%d elementos</string>
     <string name="bookmarks_add_fab_desc">Agregar marcador o carpeta</string>
     <string name="bookmarks_fab_add_folder">Agregar carpeta</string>
@@ -2219,7 +2228,7 @@
     <string name="parental_ext_page_title">Página de extensión bloqueada</string>
     <string name="parental_ext_page_message">Las páginas de las extensiones están protegidas por el control parental.</string>
     <string name="parental_controls_title">Control parental</string>
-    <string name="parental_controls_summary">Elige qué necesita contraseña: bloqueador de sitios web, extensiones, historial y restauración de copias</string>
+    <string name="parental_controls_summary">Elige qué necesita contraseña: bloqueador de sitios web, extensiones, historial, incógnito y restauración de copias</string>
     <string name="parental_controls_section_password">CONTRASEÑA</string>
     <string name="parental_controls_description">Elige una contraseña que solo tú conozcas. Cuando esté activa, los cambios que podrían debilitar tu protección la pedirán primero.</string>
     <string name="parental_controls_section_protects">QUÉ PROTEGE</string>
@@ -2229,7 +2238,10 @@
     <string name="parental_history_title">El historial está bloqueado</string>
     <string name="parental_history_message">Borrar el historial está protegido por el control parental.</string>
     <string name="parental_history_exit_message">Borrar el historial automáticamente está protegido por el control parental.</string>
+    <string name="parental_incognito_title">El modo incógnito está bloqueado</string>
+    <string name="parental_incognito_message">Las pestañas de incógnito están protegidas por el control parental.</string>
     <string name="parental_controls_protects_history">Borrar el historial, desde Historial, las sugerencias de búsqueda o Borrar datos de navegación</string>
+    <string name="parental_controls_protects_incognito">Abrir pestañas de incógnito o volver a ellas</string>
     <string name="parental_controls_switch_off_title">¿Quitar la protección de %1$s?</string>
     <string name="parental_controls_switch_off_message">%1$s dejará de pedir la contraseña parental.</string>
     <string name="parental_controls_areas_hint">Quitar la protección de un apartado pide la contraseña.</string>
@@ -3393,4 +3405,14 @@
     <string name="devtools_pick_element">Elegir un elemento</string>
     <string name="devtools_pick_hint">Toca un elemento de la página para inspeccionarlo</string>
     <string name="devtools_body_view">Ver cuerpo completo</string>
+    <string name="hold_menu_title">Personalizar menú contextual</string>
+    <string name="hold_menu_settings_summary">Centra el menú de pulsación larga o cambia su orden</string>
+    <string name="hold_menu_position">Posición</string>
+    <string name="hold_menu_position_bottom">Abajo</string>
+    <string name="hold_menu_position_center">Centro</string>
+    <string name="hold_menu_description">Arrastra para reordenar y desactiva las acciones que no uses.</string>
+    <string name="hold_menu_links">Enlaces</string>
+    <string name="hold_menu_images">Imágenes</string>
+    <string name="hold_menu_reset_title">¿Restablecer el menú contextual?</string>
+    <string name="hold_menu_reset_message">Esto restaura la posición, el orden y las acciones predeterminados.</string>
 </resources>

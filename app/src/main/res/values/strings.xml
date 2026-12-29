@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">After 1 day</string>
     <string name="delete_inactive_tabs_summary_1_week">After 1 week</string>
     <string name="delete_inactive_tabs_summary_1_month">After 1 month</string>
+    <string name="open_tabs_next_to_current_title">Open Tabs Next to Current</string>
+    <string name="open_tabs_next_to_current_summary">Tabs opened from a page appear beside it, not at the end of the list</string>
     <string name="frameless_shortcut_title">Frameless</string>
     <string name="frameless_shortcut_summary">Hide the search bar and bottom bar when a shortcut is opened from the home screen</string>
     <string name="shortcut_separate_app_title">Open as separate app</string>
@@ -492,6 +494,8 @@
     <string name="menu_customization_grid_labels_desc">Show names in the quick actions grid</string>
     <string name="menu_customization_actions_bottom">Actions at the bottom</string>
     <string name="menu_customization_actions_bottom_desc">Show the navigation bar and quick actions at the bottom of the menu</string>
+    <string name="menu_customization_reverse_order">Reverse menu order</string>
+    <string name="menu_customization_reverse_order_desc">Put Settings at the top and flip the order of the menu items</string>
     <string name="menu_customization_nav_bar">Navigation bar</string>
     <string name="menu_customization_nav_bar_desc">Tap a button to swap it for another one</string>
     <string name="menu_customization_show_nav_bar">Show navigation bar</string>
@@ -1358,6 +1362,11 @@
     <string name="bookmarks_save_to_title">Save to</string>
     <string name="bookmarks_delete_confirm_message_folders">Delete %d item(s)? Bookmarks and folders inside selected folders will also be deleted.</string>
     <string name="bookmarks_folder_empty">This folder is empty</string>
+    <string name="bookmarks_menu_select">Select</string>
+    <string name="bookmarks_edit_title">Edit bookmark</string>
+    <string name="bookmarks_edit_exists">That address is already bookmarked</string>
+    <string name="bookmarks_open_all_tabs">Open all in new tabs</string>
+    <string name="bookmarks_open_all_incognito">Open all in incognito</string>
     <string name="bookmarks_folder_item_count">%d items</string>
     <string name="bookmarks_add_fab_desc">Add bookmark or folder</string>
     <string name="bookmarks_fab_add_folder">Add Folder</string>
@@ -2216,7 +2225,7 @@
     <string name="parental_ext_page_title">Extension page locked</string>
     <string name="parental_ext_page_message">Extension pages are protected by parental controls.</string>
     <string name="parental_controls_title">Parental controls</string>
-    <string name="parental_controls_summary">Choose what needs a password: Website Blocker, extensions, history and backup restore</string>
+    <string name="parental_controls_summary">Choose what needs a password: Website Blocker, extensions, history, incognito and backup restore</string>
     <string name="parental_controls_section_password">PASSWORD</string>
     <string name="parental_controls_description">Choose a password that only you know. Once it is set, changes that could weaken your protection ask for it first.</string>
     <string name="parental_controls_section_protects">WHAT IT PROTECTS</string>
@@ -2226,7 +2235,10 @@
     <string name="parental_history_title">History is locked</string>
     <string name="parental_history_message">Deleting history is protected by parental controls.</string>
     <string name="parental_history_exit_message">Clearing history automatically is protected by parental controls.</string>
+    <string name="parental_incognito_title">Incognito is locked</string>
+    <string name="parental_incognito_message">Incognito tabs are protected by parental controls.</string>
     <string name="parental_controls_protects_history">Deleting history, in History, search suggestions or Delete browsing data</string>
+    <string name="parental_controls_protects_incognito">Opening incognito tabs, or switching back to them</string>
     <string name="parental_controls_switch_off_title">Turn off protection for %1$s?</string>
     <string name="parental_controls_switch_off_message">%1$s will no longer ask for the parental password.</string>
     <string name="parental_controls_areas_hint">Turning protection off for an area asks for the password.</string>
@@ -3403,4 +3415,14 @@
     <string name="devtools_pick_element">Pick an element</string>
     <string name="devtools_pick_hint">Tap an element on the page to inspect it</string>
     <string name="devtools_body_view">View full body</string>
+    <string name="hold_menu_title">Customize Hold Menu</string>
+    <string name="hold_menu_settings_summary">Move the long-press menu to the center, or change its order</string>
+    <string name="hold_menu_position">Position</string>
+    <string name="hold_menu_position_bottom">Bottom</string>
+    <string name="hold_menu_position_center">Center</string>
+    <string name="hold_menu_description">Drag to reorder. Switch off the actions you don\'t use.</string>
+    <string name="hold_menu_links">Links</string>
+    <string name="hold_menu_images">Images</string>
+    <string name="hold_menu_reset_title">Reset hold menu?</string>
+    <string name="hold_menu_reset_message">This restores the default position, order, and actions.</string>
 </resources>

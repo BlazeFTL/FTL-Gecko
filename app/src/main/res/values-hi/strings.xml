@@ -35,6 +35,8 @@
     <string name="delete_inactive_tabs_summary_1_day">1 दिन बाद</string>
     <string name="delete_inactive_tabs_summary_1_week">1 हफ़्ते बाद</string>
     <string name="delete_inactive_tabs_summary_1_month">1 महीने बाद</string>
+    <string name="open_tabs_next_to_current_title">टैब मौजूदा टैब के बगल में खोलें</string>
+    <string name="open_tabs_next_to_current_summary">किसी पेज से खोले गए टैब सूची के आखिर में नहीं, उसके ठीक बगल में दिखते हैं</string>
     <string name="frameless_shortcut_title">फ़्रेमलेस</string>
     <string name="frameless_shortcut_summary">होम स्क्रीन से शॉर्टकट खोलने पर सर्च बार और नीचे वाला बार छिपाएं</string>
     <string name="shortcut_separate_app_title">अलग ऐप की तरह खोलें</string>
@@ -491,6 +493,8 @@
     <string name="menu_customization_grid_labels_desc">क्विक ऐक्शन ग्रिड में नाम दिखाएं</string>
     <string name="menu_customization_actions_bottom">ऐक्शन सबसे नीचे</string>
     <string name="menu_customization_actions_bottom_desc">नेविगेशन बार और क्विक ऐक्शन को मेन्यू में सबसे नीचे दिखाएं</string>
+    <string name="menu_customization_reverse_order">मेन्यू का क्रम उलटें</string>
+    <string name="menu_customization_reverse_order_desc">सेटिंग को सबसे ऊपर रखें और मेन्यू आइटम का क्रम उलट दें</string>
     <string name="menu_customization_nav_bar">नेविगेशन बार</string>
     <string name="menu_customization_nav_bar_desc">किसी बटन को दूसरे बटन से बदलने के लिए उस पर टैप करें</string>
     <string name="menu_customization_show_nav_bar">नेविगेशन बार दिखाएं</string>
@@ -1351,6 +1355,11 @@
     <string name="bookmarks_save_to_title">यहां सेव करें</string>
     <string name="bookmarks_delete_confirm_message_folders">%d आइटम मिटाने हैं? चुने गए फ़ोल्डर के अंदर के बुकमार्क और फ़ोल्डर भी मिट जाएंगे.</string>
     <string name="bookmarks_folder_empty">यह फ़ोल्डर खाली है</string>
+    <string name="bookmarks_menu_select">चुनें</string>
+    <string name="bookmarks_edit_title">बुकमार्क में बदलाव करें</string>
+    <string name="bookmarks_edit_exists">यह पता पहले से बुकमार्क है</string>
+    <string name="bookmarks_open_all_tabs">सभी को नए टैब में खोलें</string>
+    <string name="bookmarks_open_all_incognito">सभी को गुप्त टैब में खोलें</string>
     <string name="bookmarks_folder_item_count">%d आइटम</string>
     <string name="bookmarks_add_fab_desc">बुकमार्क या फ़ोल्डर जोड़ें</string>
     <string name="bookmarks_fab_add_folder">फ़ोल्डर जोड़ें</string>
@@ -2191,7 +2200,7 @@
     <string name="parental_ext_page_title">एक्सटेंशन पेज लॉक है</string>
     <string name="parental_ext_page_message">एक्सटेंशन के पेज पैरेंटल कंट्रोल से सुरक्षित हैं.</string>
     <string name="parental_controls_title">पैरेंटल कंट्रोल</string>
-    <string name="parental_controls_summary">चुनें कि किस चीज़ के लिए पासवर्ड चाहिए: वेबसाइट ब्लॉकर, एक्सटेंशन, हिस्ट्री और बैकअप रीस्टोर</string>
+    <string name="parental_controls_summary">चुनें कि किस चीज़ के लिए पासवर्ड चाहिए: वेबसाइट ब्लॉकर, एक्सटेंशन, हिस्ट्री, गुप्त मोड और बैकअप रीस्टोर</string>
     <string name="parental_controls_section_password">पासवर्ड</string>
     <string name="parental_controls_description">ऐसा पासवर्ड चुनें जो सिर्फ़ आपको पता हो. इसके सेट होने के बाद, सुरक्षा कमज़ोर कर सकने वाले बदलावों से पहले यह पासवर्ड माँगा जाएगा.</string>
     <string name="parental_controls_section_protects">क्या सुरक्षित रहता है</string>
@@ -2201,7 +2210,10 @@
     <string name="parental_history_title">हिस्ट्री लॉक है</string>
     <string name="parental_history_message">हिस्ट्री मिटाना पैरेंटल कंट्रोल से सुरक्षित है.</string>
     <string name="parental_history_exit_message">हिस्ट्री का अपने-आप मिटना पैरेंटल कंट्रोल से सुरक्षित है.</string>
+    <string name="parental_incognito_title">गुप्त मोड लॉक है</string>
+    <string name="parental_incognito_message">गुप्त टैब पैरेंटल कंट्रोल से सुरक्षित हैं.</string>
     <string name="parental_controls_protects_history">हिस्ट्री मिटाना, चाहे हिस्ट्री से, सर्च सुझावों से या ब्राउज़िंग डेटा मिटाएं से</string>
+    <string name="parental_controls_protects_incognito">गुप्त टैब खोलना या उन पर वापस जाना</string>
     <string name="parental_controls_switch_off_title">%1$s की सुरक्षा बंद करनी है?</string>
     <string name="parental_controls_switch_off_message">%1$s के लिए अब पैरेंटल पासवर्ड नहीं माँगा जाएगा.</string>
     <string name="parental_controls_areas_hint">किसी हिस्से की सुरक्षा बंद करने पर पासवर्ड माँगा जाएगा.</string>
@@ -3360,4 +3372,14 @@
     <string name="devtools_pick_element">एलिमेंट चुनें</string>
     <string name="devtools_pick_hint">जाँचने के लिए पेज पर किसी एलिमेंट को टैप करें</string>
     <string name="devtools_body_view">पूरी बॉडी देखें</string>
+    <string name="hold_menu_title">होल्ड मेन्यू कस्टमाइज़ करें</string>
+    <string name="hold_menu_settings_summary">दबाकर रखने पर खुलने वाले मेन्यू को बीच में लाएं या उसका क्रम बदलें</string>
+    <string name="hold_menu_position">जगह</string>
+    <string name="hold_menu_position_bottom">नीचे</string>
+    <string name="hold_menu_position_center">बीच में</string>
+    <string name="hold_menu_description">क्रम बदलने के लिए खींचें. जिन विकल्पों का इस्तेमाल नहीं करते, उन्हें बंद करें.</string>
+    <string name="hold_menu_links">लिंक</string>
+    <string name="hold_menu_images">इमेज</string>
+    <string name="hold_menu_reset_title">होल्ड मेन्यू रीसेट करना है?</string>
+    <string name="hold_menu_reset_message">इससे डिफ़ॉल्ट जगह, क्रम और विकल्प वापस आ जाएंगे.</string>
 </resources>
