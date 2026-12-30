@@ -175,13 +175,14 @@ def ftl_icons():
 
 def direct_open():
     path = "browser/webview/ClintWebViewClient.kt"
+    kt("downloads/DownloadManagerAppLauncher.kt", "private fun packageNameFor(", "internal fun packageNameFor(")
     before(path, "        when (resolveOpenInAppMode(activity, pageHost)) {\n",
            "        val downloader = PreferenceManager.getDefaultSharedPreferences(activity)[DownloadSettingsKeys.DOWNLOAD_MANAGER]\n"
-           "        if (resolveInfo.activityInfo.packageName == downloader) {\n"
+           "        if (resolveInfo.activityInfo.packageName == packageNameFor(activity, downloader)) {\n"
            "            activity.runOnUiThread { open() }\n"
            "            return\n"
            "        }\n")
-    imports(path, "androidx.preference.PreferenceManager",
+    imports(path, "androidx.preference.PreferenceManager", "com.jhaiian.clint.downloads.packageNameFor",
             "com.jhaiian.clint.settings.downloads.DownloadSettingsKeys", "com.jhaiian.clint.util.get")
 
 
@@ -359,7 +360,10 @@ def home_page():
     kt(sections, "            showAdd = true,\n", "            showAdd = tiles.size < FAVORITES_MAX,\n")
 
     preview = home + "HomepagePreview.kt"
-    kt(preview, "                            HomeSectionTitle(stringResource(R.string.home_favorites))\n", "")
+    text, found = re.subn(r"\n[ \t]*HomeSectionTitle\(stringResource\(R\.string\.home_favorites\)\)(?=\n)", "", read(SRC + preview))
+    if found != 1:
+        fail(f"{preview}: favorites title not found")
+    FILES[SRC + preview] = text
     kt(preview, "private const val PREVIEW_COLUMNS = 3", "private const val PREVIEW_COLUMNS = 5")
 
     clint = home + "ClintHome.kt"
