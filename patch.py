@@ -87,56 +87,14 @@ def firefox_menu():
        "internal fun ExtensionSortButton() {")
 
 
-def pinned_icons_and_limit():
-    path = "browser/AddressBarComposables.kt"
-    kt(path,
-       "val bitmap = ClintExtensions.actionIcons[info.id] ?: ClintExtensions.icons[info.id]",
-       "val bitmap = key(info.id) { rememberActionIcon(action) }\n"
-       "            ?: ClintExtensions.actionIcons[info.id] ?: ClintExtensions.icons[info.id]")
-    imports(path,
-            "androidx.compose.runtime.key",
-            "com.jhaiian.clint.extensions.rememberActionIcon")
-    kt("extensions/ClintExtensions.kt",
-       "screenWidthDp >= 600 -> 4\n        else -> 2",
-       "screenWidthDp >= 600 -> 4\n        else -> 3")
-
-
-def new_tab_button():
+def toolbar_defaults():
     path = "browser/toolbar/ToolbarCustomization.kt"
+    kt(path, '    NEW_TAB("new_tab", true),\n', "")
     after(path, '    EXTENSIONS("extensions", true),\n', '    NEW_TAB("new_tab", true),\n')
-    after(path, "    ToolbarButton.EXTENSIONS -> Icons.Filled.Extension\n",
-          "    ToolbarButton.NEW_TAB -> Icons.Filled.Add\n")
-    after(path, "    ToolbarButton.EXTENSIONS -> R.string.ext_title\n",
-          "    ToolbarButton.NEW_TAB -> R.string.new_tab\n")
-    kt(path,
-       "if (missing == ToolbarButton.PROFILE && anchor >= 0) list.add(anchor, missing) else list.add(missing)",
-       "if (missing == ToolbarButton.NEW_TAB) list.add(list.indexOf(ToolbarButton.EXTENSIONS) + 1, missing)\n"
-       "                else if (missing == ToolbarButton.PROFILE && anchor >= 0) list.add(anchor, missing)\n"
-       "                else list.add(missing)")
-    path = "browser/AddressBarComposables.kt"
-    before(path, "                ToolbarButton.PROFILE -> {\n",
-           "                ToolbarButton.NEW_TAB -> {\n"
-           "                    Box(\n"
-           "                        contentAlignment = Alignment.Center,\n"
-           "                        modifier = Modifier\n"
-           "                            .padding(start = 10.dp)\n"
-           "                            .size(34.dp)\n"
-           "                            .clip(RoundedCornerShape(8.dp))\n"
-           "                            .clickable { if (isIncognito) activity.onNewIncognitoTab() else activity.onNewTab() }\n"
-           "                    ) {\n"
-           "                        Icon(\n"
-           "                            imageVector = Icons.Filled.Add,\n"
-           "                            contentDescription = stringResource(R.string.new_tab),\n"
-           "                            tint = colors.iconTint,\n"
-           "                            modifier = Modifier.size(22.dp)\n"
-           "                        )\n"
-           "                    }\n"
-           "                }\n")
-    imports(path, "androidx.compose.material.icons.filled.Add")
+    kt(path, "setOf(ToolbarButton.PROFILE, ToolbarButton.NEW_TAB)", "setOf(ToolbarButton.PROFILE)")
 
 
 def extension_popup():
-    after("extensions/ExtensionPopupHost.kt", "        session.open(ClintGecko.runtime)\n", "        session.setActive(true)\n")
     kt("extensions/ExtensionPopupWindow.kt",
        "ExtensionPopupStyle.FULL_SCREEN -> PopupFullScreen(popup)",
        "ExtensionPopupStyle.FULL_SCREEN -> ExtensionScreen(popup)")
@@ -151,102 +109,8 @@ def switch_thumb():
        "            checkedThumbColor = colors.onPrimary,\n")
 
 
-def tabs_next_to_current():
-    path = "tabs/TabManager.kt"
-    kt(path,
-       "    fun add(tab: BrowserTab): Int {\n        touchActive()\n        tabs.add(tab)\n",
-       "    private val spawnedFrom = HashMap<String, String>()\n\n"
-       "    private fun insertionIndex(tab: BrowserTab, afterId: String?, background: Boolean): Int {\n"
-       "        val anchorId = afterId ?: return tabs.size\n"
-       "        val anchor = indexOf(anchorId)\n"
-       "        if (anchor < 0 || tabs[anchor].isIncognito != tab.isIncognito) return tabs.size\n"
-       "        var index = anchor + 1\n"
-       "        if (background) {\n"
-       "            while (index < tabs.size && spawnedFrom[tabs[index].id] == anchorId) index++\n"
-       "            spawnedFrom[tab.id] = anchorId\n"
-       "        }\n"
-       "        return index\n"
-       "    }\n\n"
-       "    fun add(tab: BrowserTab, afterId: String? = null): Int {\n        touchActive()\n"
-       "        tabs.add(insertionIndex(tab, afterId, false), tab)\n")
-    kt(path,
-       "    fun addInBackground(tab: BrowserTab): Int {\n        tabs.add(tab)\n        normalizeGroups()\n",
-       "    fun addInBackground(tab: BrowserTab, afterId: String? = null): Int {\n"
-       "        val activeTabId = activeTab?.id\n"
-       "        tabs.add(insertionIndex(tab, afterId, true), tab)\n"
-       "        normalizeGroups(activeTabId)\n")
-
-    path = "browser/delegates/MainTabDelegate.kt"
-    kt(path,
-       "tabManager.addInBackground(tab)\n    bindTab(tab)\n    webView.loadUrl(url)",
-       "tabManager.addInBackground(tab, nextToAnchor(openerTabId))\n    bindTab(tab)\n    webView.loadUrl(url)")
-    kt(path,
-       "tabManager.addInBackground(tab)\n    bindTab(tab)\n    popupWindow.accept()",
-       "tabManager.addInBackground(tab, nextToAnchor(openerTabId))\n    bindTab(tab)\n    popupWindow.accept()")
-    kt(path,
-       "val index = tabManager.add(tab)\n    bindTab(tab, onCloseWindow",
-       "val index = tabManager.add(tab, nextToAnchor(openerTabId))\n    bindTab(tab, onCloseWindow")
-    before(path, "internal fun MainActivity.activeProfileId(): String",
-           "private fun MainActivity.nextToAnchor(openerTabId: String?): String? =\n"
-           "    if (ModPrefs.get(this, ModPrefs.TAB_NEXT)) tabManager.find(openerTabId)?.id ?: tabManager.activeTab?.id else null\n\n")
-    imports(path, "com.jhaiian.clint.mod.ModPrefs")
-
-
-def range_selection():
-    path = "tabs/TabMenuUiState.kt"
-    kt(path,
-       "    fun toggleSelected(tabId: String) {\n",
-       "    private var anchorId: String? = null\n\n"
-       "    fun selectRange(tabId: String, orderedIds: List<String>) {\n"
-       "        val to = orderedIds.indexOf(tabId)\n"
-       "        var from = anchorId?.takeIf { it in selectedIds }?.let { orderedIds.indexOf(it) } ?: -1\n"
-       "        if (from < 0) from = orderedIds.indexOfLast { it in selectedIds }\n"
-       "        if (to < 0 || from < 0) {\n"
-       "            setSelected(listOf(tabId), true)\n"
-       "        } else {\n"
-       "            setSelected(orderedIds.subList(minOf(from, to), maxOf(from, to) + 1), true)\n"
-       "        }\n"
-       "        anchorId = tabId\n"
-       "    }\n\n"
-       "    fun toggleSelected(tabId: String) {\n        anchorId = tabId\n")
-    after(path, "    fun enterSelectionMode(tabId: String) {\n", "        anchorId = tabId\n")
-
-    path = "tabs/TabMenuScreen.kt"
-    kt(path,
-       "onEnterSelection = { uiState.enterSelectionMode(preview.id) },",
-       "onEnterSelection = {\n"
-       "                                                            if (!uiState.selectionMode) {\n"
-       "                                                                uiState.enterSelectionMode(preview.id)\n"
-       "                                                            } else if (ModPrefs.get(activity, ModPrefs.RANGE_SELECT)) {\n"
-       "                                                                uiState.selectRange(preview.id, renderList.mapNotNull { (it as? TabMenuItem.Tab)?.preview?.id })\n"
-       "                                                            }\n"
-       "                                                        },",
-       count=2)
-    imports(path, "com.jhaiian.clint.mod.ModPrefs")
-    kt("tabs/TabMenuComponents.kt",
-       "({ if (!selectionMode) onEnterSelection() })",
-       "({ onEnterSelection() })",
-       count=2)
-
-
-def long_press_menu():
-    for path in ("browser/sheets/LinkLongPressSheet.kt", "browser/sheets/ImageLongPressSheet.kt"):
-        kt(path,
-           "    ModalBottomSheet(\n        onDismissRequest = onDismiss,",
-           "    LongPressContainer(\n        onDismissRequest = onDismiss,")
-        kt(path,
-           "Column(Modifier.fillMaxWidth().widthIn(max = LongPressContentMaxWidth).padding(bottom = 8.dp)) {",
-           "ReorderColumn(Modifier.fillMaxWidth().widthIn(max = LongPressContentMaxWidth).padding(bottom = 8.dp)) {")
-    path = "browser/sheets/LongPressSheetComponents.kt"
-    kt(path,
-       "    val colors = LocalClintColors.current\n    Row(\n        Modifier.fillMaxWidth().height(56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),",
-       "    val colors = LocalClintColors.current\n    val order = LocalLongPressOrder.current\n    Row(\n"
-       "        Modifier.layoutId(text).fillMaxWidth().height(56.dp).clickable(enabled = order?.editing != true, onClick = onClick).padding(horizontal = 16.dp),")
-    kt(path,
-       "modifier = Modifier.padding(start = 14.dp))\n",
-       "modifier = Modifier.weight(1f).padding(start = 14.dp))\n"
-       "        if (order?.editing == true) LongPressEditControls(order, text)\n")
-    imports(path, "androidx.compose.ui.layout.layoutId")
+def hold_menu_centered():
+    kt("browser/sheets/HoldMenuStore.kt", "prefs.getBoolean(PREF_CENTERED, false)", "prefs.getBoolean(PREF_CENTERED, true)")
 
 
 def overwrite(path, text):
@@ -620,8 +484,7 @@ def new_files():
 
 def main():
     added = new_files()
-    for step in (firefox_theme, firefox_menu, pinned_icons_and_limit, new_tab_button,
-                 extension_popup, switch_thumb, tabs_next_to_current, range_selection, long_press_menu,
+    for step in (firefox_theme, firefox_menu, toolbar_defaults, extension_popup, switch_thumb, hold_menu_centered,
                  direct_open, tab_tray, pin_to_home, background_tabs, home_page, pinned_order, long_press_select,
                  ftl_icons, ftl_identity):
         step()

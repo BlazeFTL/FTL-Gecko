@@ -20,8 +20,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
@@ -39,6 +44,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.ui.ClintDialogStatusBarEffect
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import com.jhaiian.clint.util.ignoreErrors
+import kotlinx.coroutines.delay
 import org.mozilla.geckoview.GeckoView
 
 @Composable
@@ -89,6 +95,13 @@ internal fun ExtensionScreen(popup: ExtensionPopup) {
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider))
             val background = colors.cardBackground.toArgb()
+            var growthGap by remember(popup) { mutableStateOf(12.dp) }
+            LaunchedEffect(popup, popup.loaded) {
+                while (popup.loaded && growthGap > 0.dp) {
+                    delay(400L)
+                    growthGap -= 4.dp
+                }
+            }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 key(popup.session) {
                     AndroidView(
@@ -105,7 +118,7 @@ internal fun ExtensionScreen(popup: ExtensionPopup) {
                             }
                         },
                         onRelease = { released -> ignoreErrors { released.releaseSession() } },
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize().padding(bottom = growthGap)
                     )
                 }
             }

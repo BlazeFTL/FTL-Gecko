@@ -45,7 +45,6 @@ internal object FirefoxMenuOrder {
     const val MORE = "@more"
     const val HIDDEN = "@hidden"
     const val SETTINGS = "@settings"
-    const val MOD = "@mod"
     private const val PREF = "mod_ff_menu_order"
 
     fun item(token: String): CustomizableMenuItem? = CustomizableMenuItem.entries.firstOrNull { it.name == token }
@@ -72,7 +71,7 @@ internal object FirefoxMenuOrder {
         val rest = (layout.itemsIn(MenuSection.GRID) + layout.itemsIn(MenuSection.TOGGLES) + layout.itemsIn(MenuSection.LIST))
             .map { it.name }
             .filter { it !in placed }
-        return library + "|1" + page + MORE + rest + "|2" + account + SETTINGS + "|3" + MOD + exit + HIDDEN + hidden
+        return library + "|1" + page + MORE + rest + "|2" + account + SETTINGS + "|3" + exit + HIDDEN + hidden
     }
 
     fun load(context: Context, layout: BrowserMenuLayout): List<String> {
@@ -80,17 +79,15 @@ internal object FirefoxMenuOrder {
             ?.split(',')
             ?: return defaults(layout)
         val known = CustomizableMenuItem.entries.map { it.name }
-        val markers = listOf(MORE, HIDDEN, SETTINGS, MOD)
+        val markers = listOf(MORE, HIDDEN, SETTINGS)
         val list = stored.filter { it in known || it in markers || it.startsWith(DIVIDER) }.distinct().toMutableList()
         if (HIDDEN !in list) list.add(HIDDEN)
         if (MORE !in list) list.add(list.indexOf(HIDDEN), MORE)
         known.filter { it !in list }.forEach { list.add(list.indexOf(HIDDEN), it) }
-        listOf(SETTINGS, MOD).forEach { fixed ->
-            val at = list.indexOf(fixed)
-            if (at < 0 || at > list.indexOf(HIDDEN)) {
-                list.remove(fixed)
-                list.add(list.indexOf(HIDDEN), fixed)
-            }
+        val at = list.indexOf(SETTINGS)
+        if (at < 0 || at > list.indexOf(HIDDEN)) {
+            list.remove(SETTINGS)
+            list.add(list.indexOf(HIDDEN), SETTINGS)
         }
         return list
     }
@@ -143,7 +140,6 @@ internal fun FirefoxMenuEditor(layout: BrowserMenuLayout, onTopRow: () -> Unit, 
                 val label = when {
                     item != null -> stringResource(item.titleRes())
                     token == FirefoxMenuOrder.SETTINGS -> stringResource(R.string.settings)
-                    token == FirefoxMenuOrder.MOD -> "Mod Settings"
                     token == FirefoxMenuOrder.MORE -> "More (items below go inside)"
                     token == FirefoxMenuOrder.HIDDEN -> "Hidden (items below)"
                     else -> "Divider"

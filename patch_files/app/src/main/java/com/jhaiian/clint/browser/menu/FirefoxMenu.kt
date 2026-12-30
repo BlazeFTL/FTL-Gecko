@@ -21,7 +21,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +45,6 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Cookie
@@ -95,11 +93,6 @@ import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.extensions.ExtensionIconTile
 import com.jhaiian.clint.extensions.ExtensionMenuOrder
 import com.jhaiian.clint.extensions.ExtensionStatus
-import com.jhaiian.clint.mod.ModPrefs
-import com.jhaiian.clint.ui.ClintDialog
-import com.jhaiian.clint.ui.ClintDialogButton
-import com.jhaiian.clint.ui.ClintDialogFooter
-import com.jhaiian.clint.ui.ClintSwitch
 import com.jhaiian.clint.ui.theme.LocalClintColors
 
 @Composable
@@ -113,7 +106,6 @@ internal fun FirefoxMenu(
 ) {
     var extensionsPage by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
-    var modSettings by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
 
     LaunchedEffect(expanded) {
@@ -140,10 +132,6 @@ internal fun FirefoxMenu(
                             onEdit = {
                                 onDismiss()
                                 editing = true
-                            },
-                            onModSettings = {
-                                onDismiss()
-                                modSettings = true
                             }
                         )
                     }
@@ -161,7 +149,6 @@ internal fun FirefoxMenu(
             onDismiss = { editing = false }
         )
     }
-    if (modSettings) ModSettingsDialog { modSettings = false }
 }
 
 @Composable
@@ -212,8 +199,7 @@ private fun FirefoxMainPage(
     more: Boolean,
     onMore: () -> Unit,
     onExtensions: () -> Unit,
-    onEdit: () -> Unit,
-    onModSettings: () -> Unit
+    onEdit: () -> Unit
 ) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
@@ -266,7 +252,7 @@ private fun FirefoxMainPage(
             inMore = true
             continue
         }
-        val fixed = token == FirefoxMenuOrder.SETTINGS || token == FirefoxMenuOrder.MOD
+        val fixed = token == FirefoxMenuOrder.SETTINGS
         if (!fixed && FirefoxMenuOrder.item(token)?.let { entries[it] } == null) continue
         if (inMore && !more) {
             if (!moreAdded) {
@@ -279,7 +265,7 @@ private fun FirefoxMainPage(
     }
     if (lines.lastOrNull() == FirefoxMenuOrder.DIVIDER) lines.removeAt(lines.lastIndex)
 
-    lines.forEach { line ->
+    (if (layout.reverseOrder) lines.asReversed() else lines).forEach { line ->
         when (line) {
             FirefoxMenuOrder.DIVIDER -> FirefoxDivider()
             FirefoxMenuOrder.MORE -> FirefoxRow("More", onClick = onMore, leading = { MenuIcon(Icons.Filled.MoreHoriz) }) { Chevron() }
@@ -292,7 +278,6 @@ private fun FirefoxMainPage(
                     Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.menu_customize), tint = colors.iconTint, modifier = Modifier.size(18.dp))
                 }
             }
-            FirefoxMenuOrder.MOD -> FirefoxRow("Mod Settings", onClick = onModSettings, leading = { MenuIcon(Icons.Outlined.AutoAwesome) })
             else -> FirefoxMenuOrder.item(line)?.let { entries[it] }?.let { entry ->
                 if (entry.item == CustomizableMenuItem.EXIT) {
                     FirefoxRow(
@@ -459,43 +444,4 @@ private fun Chevron() {
 @Composable
 private fun FirefoxDivider() {
     HorizontalDivider(color = LocalClintColors.current.divider, modifier = Modifier.padding(vertical = 2.dp))
-}
-
-@Composable
-private fun ModSettingsDialog(onDismiss: () -> Unit) {
-    ClintDialog(
-        title = "Mod Settings",
-        onDismiss = onDismiss,
-        footer = { ClintDialogFooter { ClintDialogButton("Done", onClick = onDismiss) } }
-    ) {
-        ModSwitch(ModPrefs.TAB_NEXT, "New tab next to current tab", "Open new tabs right after the current tab")
-        ModSwitch(ModPrefs.RANGE_SELECT, "Long press to select range", "In tab selection, long press a second tab")
-        ModSwitch(ModPrefs.CENTER_MENU, "Center long press menu", "Link and image menu in the middle, with reorder and hide")
-    }
-}
-
-@Composable
-private fun ModSwitch(key: String, title: String, summary: String) {
-    val colors = LocalClintColors.current
-    val context = LocalContext.current
-    var on by remember { mutableStateOf(ModPrefs.get(context, key)) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.surfaceVariant)
-            .clickable {
-                on = !on
-                ModPrefs.set(context, key, on)
-            }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(summary, color = colors.secondaryText, fontSize = 13.sp)
-        }
-        ClintSwitch(checked = on)
-    }
 }

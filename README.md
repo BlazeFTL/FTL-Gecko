@@ -29,7 +29,6 @@
   <tr>
     <td align="center" width="33%"><img src="docs/ftl/screenshots/menu.png" alt="Firefox-style menu" /><br/><sub><b>Firefox menu</b></sub></td>
     <td align="center" width="33%"><img src="docs/ftl/screenshots/extensions.png" alt="Extensions page" /><br/><sub><b>Extensions</b></sub></td>
-    <td align="center" width="33%"><img src="docs/ftl/screenshots/mod-settings.png" alt="Mod Settings" /><br/><sub><b>Mod Settings</b></sub></td>
   </tr>
   <tr>
     <td align="center" width="33%"><img src="docs/ftl/screenshots/tabs.png" alt="Tab tray" /><br/><sub><b>Tab tray</b></sub></td>
@@ -84,18 +83,6 @@
 - Own package, `com.blaze.ftl.gecko`, so it installs beside Clint Gecko.
 
 > Upstream features such as the download manager, media capture, Grabber, profiles and website blocker are included.
-
----
-
-## Mod Settings
-
-Open **Menu → Mod Settings**. All are on by default.
-
-| Switch | Effect |
-|---|---|
-| New tab next to current tab | Opens new tabs after the current one |
-| Long press to select range | Range select in tab selection |
-| Center long press menu | Centered, editable link and image menu |
 
 ---
 
