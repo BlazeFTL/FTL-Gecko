@@ -92,6 +92,29 @@ def toolbar_defaults():
     kt(path, '    NEW_TAB("new_tab", true),\n', "")
     after(path, '    EXTENSIONS("extensions", true),\n', '    NEW_TAB("new_tab", true),\n')
     kt(path, "setOf(ToolbarButton.PROFILE, ToolbarButton.NEW_TAB)", "setOf(ToolbarButton.PROFILE)")
+    kt(path,
+       "                if (missing in HIDDEN_BY_DEFAULT && anchor >= 0) list.add(anchor, missing) else list.add(missing)\n"
+       "            }\n",
+       "                if ((missing in HIDDEN_BY_DEFAULT || missing == ToolbarButton.NEW_TAB) && anchor >= 0) list.add(anchor, missing) else list.add(missing)\n"
+       "            }\n"
+       "            if (list.indexOf(ToolbarButton.NEW_TAB) > list.indexOf(ToolbarButton.MENU)) {\n"
+       "                list.remove(ToolbarButton.NEW_TAB)\n"
+       "                list.add(list.indexOf(ToolbarButton.TAB_COUNT), ToolbarButton.NEW_TAB)\n"
+       "            }\n")
+
+
+def toolbar_swipe():
+    path = "browser/AddressBarComposables.kt"
+    text = read(SRC + path)
+    drag = "                .draggable(\n                    orientation = Orientation."
+    start = text.find(drag + "Horizontal,\n")
+    end = text.find(drag + "Vertical,\n")
+    if not 0 <= start < end:
+        fail(f"{path}: swipe block not found")
+    swipe = "".join(line[4:] for line in text[start:end].splitlines(True))
+    FILES[SRC + path] = text[:start] + text[end:]
+    kt(path, "        modifier = modifier.fillMaxWidth().padding(",
+       "        modifier = modifier\n            .fillMaxWidth()\n" + swipe + "            .padding(")
 
 
 def extension_popup():
@@ -488,7 +511,7 @@ def new_files():
 
 def main():
     added = new_files()
-    for step in (firefox_theme, firefox_menu, toolbar_defaults, extension_popup, switch_thumb, hold_menu_centered,
+    for step in (firefox_theme, firefox_menu, toolbar_defaults, toolbar_swipe, extension_popup, switch_thumb, hold_menu_centered,
                  direct_open, tab_tray, pin_to_home, background_tabs, home_page, pinned_order, long_press_select,
                  ftl_icons, ftl_identity):
         step()
