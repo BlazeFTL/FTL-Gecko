@@ -982,6 +982,9 @@
     <string name="voice_search">Pesquisa por voz</string>
     <string name="voice_search_permission_title">Acesso ao microfone</string>
     <string name="voice_search_permission_message">O Clint precisa de acesso ao microfone para usar a pesquisa por voz.</string>
+    <string name="local_network_permission_title">Acesso à rede local</string>
+    <string name="local_network_permission_message">%1$s está na sua rede local. Para abrir a página, permita que o Clint se conecte a dispositivos por perto.</string>
+    <string name="local_network_permission_denied_message">Sem essa permissão, não é possível abrir páginas da sua rede local. Você pode permitir \"Dispositivos por perto\" nas configurações do app.</string>
     <string name="voice_search_not_available">A pesquisa por voz não está disponível neste dispositivo</string>
 
     <string name="toast_downloading">Baixando %1$s</string>
@@ -3113,6 +3116,13 @@
     <string name="video_player_floating_button_summary">Mostra botões sobre os vídeos para abri-los no player do Clint. A tela cheia dos sites continua funcionando com isso desativado</string>
     <string name="custom_tab_open_in_clint">Abrir no Clint</string>
     <string name="menu_find_in_page">Localizar na página</string>
+    <string name="menu_download_page">Baixar página</string>
+    <string name="download_page_pdf">PDF</string>
+    <string name="download_page_pdf_desc">Abre em qualquer app de PDF. O layout pode ficar diferente do site</string>
+    <string name="download_page_web">Página da Web</string>
+    <string name="download_page_web_desc">Um único arquivo HTML mais fiel ao original</string>
+    <string name="download_page_preparing">Preparando a página…</string>
+    <string name="download_page_failed">Não foi possível baixar esta página</string>
     <string name="find_hint">Localizar na página</string>
     <string name="find_counter">%1$d/%2$d</string>
     <string name="find_no_results">Nenhum resultado</string>

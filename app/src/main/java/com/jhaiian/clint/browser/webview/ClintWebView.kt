@@ -33,6 +33,7 @@ import org.mozilla.geckoview.PanZoomController
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
+import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -333,12 +334,21 @@ class ClintWebView(
         dispatchToPage(JSONObject().put("k", "eval").put("code", script).put("id", id))
     }
 
+    fun callPage(function: String, first: String, second: String) {
+        dispatchToPage(JSONObject().put("k", "pageCall").put("f", function).put("a", first).put("x", second))
+    }
+
     fun applyColorFilter(cfx: JSONObject) {
         dispatchToPage(JSONObject().put("k", "cfx").put("cfx", cfx))
     }
 
     fun broadcastScript(script: String) {
         val message = JSONObject().put("k", "eval").put("code", script).put("id", "")
+        ArrayList(ports).forEach { ignoreErrors { it.postMessage(message) } }
+    }
+
+    fun broadcastVideo(call: String, name: String? = null, value: Any? = null) {
+        val message = JSONObject().put("k", "video").put("f", call).put("a", name).put("x", value)
         ArrayList(ports).forEach { ignoreErrors { it.postMessage(message) } }
     }
 
@@ -356,6 +366,15 @@ class ClintWebView(
     fun queryGrabberLinks(callback: (String?) -> Unit) {
         val id = evalRpc.open(5000, callback).toString()
         dispatchToPage(JSONObject().put("k", "grab").put("id", id))
+    }
+
+    fun querySnapshot(callback: (String?) -> Unit) {
+        val id = evalRpc.open(60000, callback).toString()
+        dispatchToPage(JSONObject().put("k", "snapshot").put("id", id))
+    }
+
+    fun savePdf(callback: (InputStream?) -> Unit) {
+        session.saveAsPdf().accept({ callback(it) }, { callback(null) })
     }
 
     fun querySource(callback: (String?) -> Unit) {

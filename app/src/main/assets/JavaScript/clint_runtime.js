@@ -1,31 +1,8 @@
 var W = window.wrappedJSObject;
-var isTop = window === window.top;
-var GUARD_HOSTS = ["challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net", "arkoselabs.com", "funcaptcha.com", "arkoselabs.cn", "geetest.com"];
-var GUARD_PATHS = ["/recaptcha/", "/cdn-cgi/challenge-platform/", "/turnstile/"];
 var guarded = isGuardedFrame();
 var seq = 0;
 var port = null;
-
-function isGuardedFrame() {
-  var host = "", path = "";
-  try {
-    var origin = window.origin;
-    if (origin && origin !== "null") host = new URL(origin).hostname.toLowerCase();
-  } catch (e) {}
-  try {
-    if (!host) host = String(location.hostname || "").toLowerCase();
-    path = String(location.pathname || "").toLowerCase();
-  } catch (e) {}
-  for (var i = 0; i < GUARD_HOSTS.length; i++) {
-    var h = GUARD_HOSTS[i];
-    if (host === h || host.endsWith("." + h)) return true;
-  }
-  if (isTop) return false;
-  for (var j = 0; j < GUARD_PATHS.length; j++) {
-    if (path.indexOf(GUARD_PATHS[j]) !== -1) return true;
-  }
-  return false;
-}
+var takeover = null;
 
 function post(msg) {
   try { return browser.runtime.sendNativeMessage("clint", msg); } catch (e) { return Promise.reject(e); }
@@ -94,21 +71,6 @@ function exposeInterface(spec) {
     }, obj, { defineAs: name });
   });
   exposeObject(spec.n, obj);
-}
-
-function isDataSaverExcepted(host) {
-  var h = String(host || "");
-  for (var i = 0; i < CFG.dsx.length; i++) {
-    var d = CFG.dsx[i];
-    if (h === d || h.endsWith("." + d)) return true;
-  }
-  return false;
-}
-
-function exposeDataSaver() {
-  var obj = new W.Object();
-  exportFunction(isDataSaverExcepted, obj, { defineAs: "isExcepted" });
-  exposeObject("ClintDataSaverBridge", obj);
 }
 
 function shadowOf(el) {
@@ -297,16 +259,14 @@ try {
 } catch (e) {}
 
 var CFX_OVERLAY = "__clint_cfx";
-var CFX_FILTERS = { grayscale: "grayscale(1)", sepia: "sepia(1)", black_white: "grayscale(1) contrast(1000%)" };
+var CFX_FILTERS = { grayscale: "grayscale(1)", sepia: "sepia(1)", black_white: "grayscale(1) contrast(300%)" };
 var CFX_LAYERS = {
   grayscale: [["color", "rgb(128,128,128)"]],
   sepia: [["color", "rgb(172,153,120)"]],
   black_white: [
     ["color", "rgb(128,128,128)"],
-    ["overlay", "rgb(77,77,77)"],
-    ["overlay", "rgb(255,255,255)"],
-    ["overlay", "rgb(0,0,0)"],
-    ["overlay", "rgb(255,255,255)"]
+    ["color-burn", "rgb(170,170,170)"],
+    ["color-dodge", "rgb(128,128,128)"]
   ]
 };
 var cfxCfg = null;
@@ -701,6 +661,11 @@ function onNative(m) {
     if (m.id) post({ k: "evalRes", id: m.id, v: sout });
     return;
   }
+  if (m.k === "snapshot") {
+    var send = function (html) { if (m.id) post({ k: "evalRes", id: m.id, v: html }); };
+    try { clintPageSnapshot().then(send, function () { send(""); }); } catch (e) { send(""); }
+    return;
+  }
   if (m.k === "storage") {
     var tout = "null";
     try { tout = JSON.stringify(JSON.stringify(clintDevToolsStorage(JSON.parse(m.req)))); } catch (e) {}
@@ -717,6 +682,14 @@ function onNative(m) {
     try { cfxSet(m.cfx); } catch (e) {}
     return;
   }
+  if (m.k === "video") {
+    if (takeover) takeover[m.f](m.a, m.x);
+    return;
+  }
+  if (m.k === "pageCall") {
+    try { W[m.f](m.a, m.x); } catch (e) {}
+    return;
+  }
   if (m.k === "eval") {
     var out = "null";
     var r = pageEval(m.code);
@@ -728,7 +701,6 @@ function onNative(m) {
 try {
   if (!guarded) {
     CFG.ifaces.forEach(exposeInterface);
-    exposeDataSaver();
   }
 } catch (e) {}
 
@@ -777,9 +749,6 @@ if (!guarded) {
   }, true);
 }
 
-CFG.scripts.forEach(function (s) {
-  if (guarded || (s.top && !isTop)) return;
-  pageEval(s.c);
-});
+try { if (CFG.vt && !guarded) takeover = clintVideoTakeover(CFG.vt.site); } catch (e) {}
 
 try { if (CFG.cfx) cfxSet(CFG.cfx); } catch (e) {}

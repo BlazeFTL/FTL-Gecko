@@ -1007,6 +1007,9 @@
     <string name="voice_search">البحث الصوتي</string>
     <string name="voice_search_permission_title">الوصول إلى الميكروفون</string>
     <string name="voice_search_permission_message">يحتاج Clint إلى الوصول إلى الميكروفون لاستخدام البحث الصوتي.</string>
+    <string name="local_network_permission_title">الوصول إلى الشبكة المحلية</string>
+    <string name="local_network_permission_message">%1$s موجود على شبكتك المحلية. لفتحه، اسمح لتطبيق Clint بالاتصال بالأجهزة المجاورة.</string>
+    <string name="local_network_permission_denied_message">لا يمكن فتح الصفحات الموجودة على شبكتك المحلية دون هذا الإذن. يمكنك السماح بإذن \"الأجهزة المجاورة\" من إعدادات التطبيق.</string>
     <string name="voice_search_not_available">البحث الصوتي غير متاح على هذا الجهاز</string>
     <string name="toast_downloading">جارٍ تنزيل %1$s</string>
     <string name="download_added_paused">تمت إضافة %1$s إلى التنزيلات وهو متوقف مؤقتًا</string>
@@ -3170,6 +3173,13 @@
     <string name="video_player_floating_button_summary">يعرض أزرارًا فوق الفيديوهات لفتحها في مشغّل Clint. يظل وضع ملء الشاشة في المواقع يعمل عند إيقاف هذا الخيار</string>
     <string name="custom_tab_open_in_clint">فتح في Clint</string>
     <string name="menu_find_in_page">بحث في الصفحة</string>
+    <string name="menu_download_page">تنزيل الصفحة</string>
+    <string name="download_page_pdf">PDF</string>
+    <string name="download_page_pdf_desc">يُفتح في أي تطبيق PDF، وقد يختلف التنسيق عن الموقع</string>
+    <string name="download_page_web">صفحة ويب</string>
+    <string name="download_page_web_desc">ملف HTML واحد أقرب في مظهره إلى الصفحة الأصلية</string>
+    <string name="download_page_preparing">جارٍ تجهيز الصفحة…</string>
+    <string name="download_page_failed">تعذّر تنزيل هذه الصفحة</string>
     <string name="find_hint">بحث في الصفحة</string>
     <string name="find_counter">%1$d/%2$d</string>
     <string name="find_no_results">لا توجد نتائج</string>
