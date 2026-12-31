@@ -111,10 +111,43 @@ def toolbar_swipe():
     end = text.find(drag + "Vertical,\n")
     if not 0 <= start < end:
         fail(f"{path}: swipe block not found")
-    swipe = "".join(line[4:] for line in text[start:end].splitlines(True))
     FILES[SRC + path] = text[:start] + text[end:]
     kt(path, "        modifier = modifier.fillMaxWidth().padding(",
-       "        modifier = modifier\n            .fillMaxWidth()\n" + swipe + "            .padding(")
+       "        modifier = modifier\n            .fillMaxWidth()\n            .tabSwipe(activity)\n            .padding(")
+    imports(path, "com.jhaiian.clint.mod.tabSwipe")
+
+    state = "browser/MainUiState.kt"
+    after(state, "internal class MainUiState(private val desktopMode: DesktopMode) {\n",
+          "\n    val tabSwipe = TabSwipeState()\n")
+    imports(state, "com.jhaiian.clint.mod.TabSwipeState")
+
+    screen = "browser/MainScreen.kt"
+    before(screen, "        AnimatedVisibility(\n            visible = state.searchOverlayOpen,",
+           "        TabSwipeOverlay(activity, state)\n\n")
+    imports(screen, "com.jhaiian.clint.mod.TabSwipeOverlay")
+
+    after("browser/webview/ClintWebView.kt", "    private var surfaceComposited = false\n",
+          "    val isComposited: Boolean get() = surfaceComposited\n")
+    kt("tabs/TabThumbnailCache.kt", "MAX_DIMENSION_PX = 1024", "MAX_DIMENSION_PX = 1600")
+
+
+def auto_update():
+    activity = "browser/MainActivity.kt"
+    after(activity, "                overlayContent?.invoke()\n", "                FtlUpdateHost(this@MainActivity)\n")
+    imports(activity, "com.jhaiian.clint.mod.FtlUpdateHost")
+    manifest = "app/src/main/AndroidManifest.xml"
+    install = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
+    replace(manifest, install,
+            install +
+            '    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />\n'
+            '    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n')
+    replace(manifest, "    </application>",
+            '        <receiver android:name=".mod.FtlUpdateReceiver" android:exported="false">\n'
+            '            <intent-filter>\n'
+            '                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n'
+            '            </intent-filter>\n'
+            '        </receiver>\n'
+            '    </application>')
 
 
 def extension_popup():
@@ -512,7 +545,7 @@ def new_files():
 def main():
     added = new_files()
     for step in (firefox_theme, firefox_menu, toolbar_defaults, toolbar_swipe, extension_popup, switch_thumb, hold_menu_centered,
-                 direct_open, tab_tray, pin_to_home, background_tabs, home_page, pinned_order, long_press_select,
+                 direct_open, tab_tray, pin_to_home, background_tabs, home_page, pinned_order, long_press_select, auto_update,
                  ftl_icons, ftl_identity):
         step()
         print("ok", step.__name__)

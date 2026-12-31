@@ -206,7 +206,7 @@ private fun FirefoxMainPage(
     val layout = snapshot.layout
     val entries = CustomizableMenuItem.entries.associateWith { menuEntryFor(it, snapshot, actions, false, onExtensions) }
 
-    if (snapshot.showNavRow && layout.showNavBar) {
+    val navRow: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
             layout.navSlots.forEach { slot ->
                 val label = stringResource(slot.titleRes())
@@ -235,6 +235,10 @@ private fun FirefoxMainPage(
                 }
             }
         }
+    }
+    val showNavRow = snapshot.showNavRow && layout.showNavBar
+    if (showNavRow && !layout.actionsAtBottom) {
+        navRow()
         FirefoxDivider()
     }
 
@@ -291,6 +295,10 @@ private fun FirefoxMainPage(
                 }
             }
         }
+    }
+    if (showNavRow && layout.actionsAtBottom) {
+        FirefoxDivider()
+        navRow()
     }
 }
 
