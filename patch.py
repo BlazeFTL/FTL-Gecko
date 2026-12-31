@@ -136,11 +136,6 @@ def auto_update():
     after(activity, "                overlayContent?.invoke()\n", "                FtlUpdateHost(this@MainActivity)\n")
     imports(activity, "com.jhaiian.clint.mod.FtlUpdateHost")
     manifest = "app/src/main/AndroidManifest.xml"
-    install = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
-    replace(manifest, install,
-            install +
-            '    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />\n'
-            '    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n')
     replace(manifest, "    </application>",
             '        <receiver android:name=".mod.FtlUpdateReceiver" android:exported="false">\n'
             '            <intent-filter>\n'
@@ -148,6 +143,29 @@ def auto_update():
             '            </intent-filter>\n'
             '        </receiver>\n'
             '    </application>')
+
+
+def extension_startup():
+    path = "extensions/ClintExtensions.kt"
+    kt(path, "            if (!alreadyInstalled) {\n                toastOnce(",
+       "            if (!alreadyInstalled && !UnsignedExtensionStore.knows(appContext, extension.id)) {\n"
+       "                toastOnce(")
+    after(path, "        buttonPinned = prefs.getBoolean(BUTTON_PINNED_PREF, false)\n",
+          "        PinnedCache.load(appContext, pinnedIds, UnsignedExtensionStore.ids(appContext))\n")
+    after(path,
+          "                if (newId != null && newId != id) UnsignedExtensionStore.remember(appContext, newId, file)\n",
+          "                if (newId == null) PinnedCache.failed(id)\n")
+    imports(path, "com.jhaiian.clint.mod.PinnedCache")
+    after("extensions/UnsignedExtensionStore.kt", "    fun installedId(res: JSONObject?): String? =\n"
+          "        res?.takeIf { !it.has(\"error\") }?.optString(\"id\")?.takeIf { it.isNotBlank() }\n",
+          "\n    fun ids(context: Context): Set<String> = prefs(context).all.keys.toSet()\n"
+          "\n    fun knows(context: Context, id: String): Boolean = prefs(context).contains(id)\n")
+    bar = "browser/AddressBarComposables.kt"
+    kt(bar, "                    PinnedExtensionButtons(activity, pinnedExtensions.take(pinnedLimit))\n",
+       "                    PinnedSlots(pinnedExtensions, isIncognito, pinnedLimit) {\n"
+       "                        PinnedExtensionButtons(activity, listOf(it))\n"
+       "                    }\n")
+    imports(bar, "com.jhaiian.clint.mod.PinnedSlots")
 
 
 def extension_popup():
@@ -546,6 +564,7 @@ def main():
     added = new_files()
     for step in (firefox_theme, firefox_menu, toolbar_defaults, toolbar_swipe, extension_popup, switch_thumb, hold_menu_centered,
                  direct_open, tab_tray, pin_to_home, background_tabs, home_page, pinned_order, long_press_select, auto_update,
+                 extension_startup,
                  ftl_icons, ftl_identity):
         step()
         print("ok", step.__name__)

@@ -6,12 +6,8 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInstaller
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.widget.TextView
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.IntentCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
@@ -52,7 +48,6 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,9 +65,8 @@ private const val RETRY_MS = 60L * 60 * 1000
 private const val APK_NAME = "ftl_update.apk"
 private const val CHANNEL = "ftl_update"
 private const val NOTIFICATION_ID = 46001
-private const val ACTION_STATUS = "com.jhaiian.clint.mod.UPDATE_STATUS"
 
-private enum class Step { OFFER, OVERLAY, DOWNLOADING, FAILED }
+private enum class Step { OFFER, DOWNLOADING, FAILED }
 
 private data class FtlRelease(
     val version: String,
@@ -84,7 +78,6 @@ private data class FtlRelease(
 
 private val client = OkHttpClient()
 private var failedAt = 0L
-private var appResumed = false
 
 private fun Context.updatePrefs() = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -145,9 +138,11 @@ private suspend fun dueRelease(context: Context): FtlRelease? = withContext(Disp
     }
 }
 
+private fun apkFile(context: Context) = File(File(context.cacheDir, "updates").apply { mkdirs() }, APK_NAME)
+
 private suspend fun download(context: Context, release: FtlRelease, onProgress: (Float) -> Unit): File =
     withContext(Dispatchers.IO) {
-        val file = File(context.cacheDir, APK_NAME)
+        val file = apkFile(context)
         if (file.length() != release.size) {
             client.newCall(Request.Builder().url(release.url).build()).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
@@ -177,37 +172,20 @@ private suspend fun download(context: Context, release: FtlRelease, onProgress: 
         file
     }
 
-private fun install(context: Context, apk: File, version: String) {
-    val installer = context.packageManager.packageInstaller
-    val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-    params.setAppPackageName(context.packageName)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-    }
-    val id = installer.createSession(params)
-    try {
-        installer.openSession(id).use { session ->
-            session.openWrite("base.apk", 0, apk.length()).use { output ->
-                apk.inputStream().use { it.copyTo(output) }
-                session.fsync(output)
-            }
-            context.updatePrefs().edit().putString(KEY_INSTALLING, version).commit()
-            val intent = Intent(context, FtlUpdateReceiver::class.java).setAction(ACTION_STATUS)
-            val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-            session.commit(
-                PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or mutable).intentSender
-            )
-        }
-    } catch (error: Exception) {
-        runCatching { installer.abandonSession(id) }
-        throw error
-    }
+private fun install(activity: MainActivity, apk: File, version: String) {
+    activity.updatePrefs().edit().putString(KEY_INSTALLING, version).apply()
+    val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", apk)
+    activity.startActivity(
+        Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    )
 }
 
 private fun notifyUpdate(context: Context, title: String, text: String, target: Intent) {
     runCatching {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT)
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification_24)
@@ -227,34 +205,16 @@ private fun notifyUpdate(context: Context, title: String, text: String, target: 
 
 class FtlUpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val prefs = context.updatePrefs()
-        if (intent.action == ACTION_STATUS) {
-            when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                    val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java) ?: return
-                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    if (appResumed) context.startActivity(confirm)
-                    else notifyUpdate(context, "Update ready", "Tap to install", confirm)
-                }
-                PackageInstaller.STATUS_SUCCESS -> Unit
-                else -> {
-                    prefs.edit().remove(KEY_INSTALLING).apply()
-                    if (status != PackageInstaller.STATUS_FAILURE_ABORTED) {
-                        val reason = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                        Toast.makeText(context, "Update failed: $reason", Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
-        } else if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-            val version = prefs.getString(KEY_INSTALLING, null) ?: return
-            prefs.edit().remove(KEY_INSTALLING).apply()
-            File(context.cacheDir, APK_NAME).delete()
-            if (version != context.installedVersion()) return
-            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            notifyUpdate(context, "FTL Gecko updated to $version", "Tap to open", launch)
-            runCatching { context.startActivity(launch) }
-        }
+        val version = prefs.getString(KEY_INSTALLING, null) ?: return
+        prefs.edit().remove(KEY_INSTALLING).apply()
+        apkFile(context).delete()
+        if (version != context.installedVersion()) return
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        notifyUpdate(context, "FTL Gecko updated to $version", "Tap to open", launch)
+        runCatching { context.startActivity(launch) }
     }
 }
 
@@ -271,9 +231,7 @@ internal fun FtlUpdateHost(activity: MainActivity) {
     DisposableEffect(activity) {
         var check: Job? = null
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) appResumed = false
             if (event == Lifecycle.Event.ON_RESUME) {
-                appResumed = true
                 NotificationManagerCompat.from(activity).cancel(NOTIFICATION_ID)
                 if (release == null && check?.isActive != true) {
                     check = activity.lifecycleScope.launch { dueRelease(activity)?.let { release = it } }
@@ -301,7 +259,7 @@ internal fun FtlUpdateHost(activity: MainActivity) {
             try {
                 val apk = download(activity, shown) { progress = it }
                 activity.lifecycle.withResumed {}
-                withContext(Dispatchers.IO) { install(activity.applicationContext, apk, shown.version) }
+                install(activity, apk, shown.version)
                 later()
             } catch (error: CancellationException) {
                 throw error
@@ -309,17 +267,6 @@ internal fun FtlUpdateHost(activity: MainActivity) {
                 failure = error.message ?: error.javaClass.simpleName
                 step = Step.FAILED
             }
-        }
-    }
-
-    fun allowOverlay() {
-        activity.startActivity(
-            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${activity.packageName}"))
-        )
-        job = scope.launch {
-            delay(1000)
-            activity.lifecycle.withResumed {}
-            start()
         }
     }
 
@@ -338,13 +285,7 @@ internal fun FtlUpdateHost(activity: MainActivity) {
                             activity.updatePrefs().edit().putString(KEY_IGNORED, shown.version).apply()
                             later()
                         })
-                        ClintDialogButton("Update", onClick = {
-                            if (Settings.canDrawOverlays(activity)) start() else step = Step.OVERLAY
-                        })
-                    }
-                    Step.OVERLAY -> {
-                        ClintDialogButton("Skip", color = colors.secondaryText, onClick = { start() })
-                        ClintDialogButton("Allow", onClick = { allowOverlay() })
+                        ClintDialogButton("Update", onClick = { start() })
                     }
                     Step.DOWNLOADING -> {
                         Spacer(Modifier)
@@ -383,12 +324,6 @@ internal fun FtlUpdateHost(activity: MainActivity) {
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-                Step.OVERLAY -> Text(
-                    "To reopen FTL Gecko automatically after the update, allow “Display over other apps”. " +
-                        "Without it, tap the notification to reopen.",
-                    color = colors.onSurface,
-                    fontSize = 14.sp
-                )
                 Step.DOWNLOADING -> {
                     LinearProgressIndicator(
                         progress = { progress },
