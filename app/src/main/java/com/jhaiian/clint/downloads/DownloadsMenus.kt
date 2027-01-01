@@ -18,11 +18,13 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.UploadFile
 
 import com.jhaiian.clint.R
 
@@ -82,6 +84,8 @@ fun DownloadsOverflowMenu(
     onPauseAll: () -> Unit,
     onSettings: () -> Unit,
     onGrabber: () -> Unit,
+    onFeeds: (() -> Unit)? = null,
+    onCreateTorrent: (() -> Unit)? = null,
     onDownloadLog: (() -> Unit)? = null
 ) {
     val colors = LocalClintColors.current
@@ -93,6 +97,12 @@ fun DownloadsOverflowMenu(
         ListMenuItem(Icons.Filled.Pause, stringResource(R.string.downloads_pause_all), false) { onDismiss(); onPauseAll() }
         HorizontalDivider(color = colors.divider)
         ListMenuItem(Icons.Filled.TravelExplore, stringResource(R.string.menu_grabber), false) { onDismiss(); onGrabber() }
+        if (onFeeds != null) {
+            ListMenuItem(Icons.Filled.RssFeed, stringResource(R.string.torrent_feeds_title), false) { onDismiss(); onFeeds() }
+        }
+        if (onCreateTorrent != null) {
+            ListMenuItem(Icons.Filled.UploadFile, stringResource(R.string.torrent_create_title), false) { onDismiss(); onCreateTorrent() }
+        }
         if (onDownloadLog != null) {
             ListMenuItem(Icons.Filled.BugReport, stringResource(R.string.download_log_title), false) { onDismiss(); onDownloadLog() }
         }
@@ -115,7 +125,8 @@ data class DownloadItemActions(
     val onCopyFilename: (DownloadItem) -> Unit,
     val onCopyPath: (DownloadItem) -> Unit,
     val onProperties: (DownloadItem) -> Unit,
-    val onPlayWithLucky: (DownloadItem) -> Unit = {}
+    val onPlayWithLucky: (DownloadItem) -> Unit = {},
+    val onTorrentDetails: (DownloadItem) -> Unit = {}
 )
 
 @Composable

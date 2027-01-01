@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.FontDownload
 import androidx.compose.material.icons.filled.Image
@@ -83,6 +84,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentPieceMap
 import com.jhaiian.clint.ui.theme.LocalClintColors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -214,7 +216,7 @@ internal fun DownloadThumb(
             Image(bitmap = bitmap, contentDescription = stringResource(R.string.download_icon_desc), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
             Icon(
-                fileTypePainter(item.filename),
+                downloadPainter(item),
                 contentDescription = stringResource(R.string.download_icon_desc),
                 tint = if (item.status == DownloadStatus.FAILED) colors.colorError else colors.primary,
                 modifier = Modifier.size(iconSize)
@@ -347,6 +349,7 @@ internal fun downloadPartFractions(item: DownloadItem): List<Float>? {
         return SegmentMap.build(total) { index -> if (index < done) 1f else 0f }
     }
     if (item.partProgress.size > 1) return item.partProgress
+    if (item.torrent != null) return TorrentPieceMap.decode(item.partMap, item.torrent.pieceCount)
     PartMap.fractions(item.partMap, item.totalBytes)?.takeIf { it.size > 1 }?.let { return it }
     if (item.totalBytes <= 0L || item.splitParts <= 1) return null
     if (item.completedPartsMask == 0L && item.partOffsets.isBlank()) return null
@@ -404,6 +407,16 @@ internal fun downloadKindIcon(kind: DownloadFileKind): ImageVector = when (kind)
     DownloadFileKind.ARCHIVE -> Icons.Filled.FolderZip
     DownloadFileKind.APP -> Icons.Filled.Apps
     DownloadFileKind.OTHER -> Icons.AutoMirrored.Filled.InsertDriveFile
+}
+
+internal fun extensionOf(item: DownloadItem): String =
+    if (item.isTorrentFolder || item.torrent?.hasMetadata == false) "" else item.filename.substringAfterLast('.', "")
+
+@Composable
+private fun downloadPainter(item: DownloadItem): Painter = when {
+    item.isTorrentFolder -> rememberVectorPainter(Icons.Filled.Folder)
+    item.torrent?.hasMetadata == false -> rememberVectorPainter(Icons.Filled.CloudDownload)
+    else -> fileTypePainter(item.filename)
 }
 
 @Composable

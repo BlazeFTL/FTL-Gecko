@@ -10,14 +10,14 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.jhaiian.clint.downloads.torrent.TorrentSeeding
+import com.jhaiian.clint.downloads.torrent.TorrentSeedingService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class DownloadTransferJobService : JobService() {
@@ -72,11 +72,10 @@ class DownloadTransferJobService : JobService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
         running = true
         ClintDownloadManager.createNotificationChannel(this)
-        val initialCount = ClintDownloadManager.downloadsFlow.value.count { it.status in DownloadStatus.ACTIVELY_WORKING }
         setNotification(
             params,
             DownloadForegroundService.FOREGROUND_ID,
-            DownloadNotificationHelper.buildSummaryNotification(this, initialCount),
+            DownloadNotificationHelper.buildSummaryNotification(this, DownloadWorkload.of(ClintDownloadManager.downloadsFlow.value)),
             JOB_END_NOTIFICATION_POLICY_REMOVE
         )
         val nm = getSystemService(NotificationManager::class.java)
@@ -85,14 +84,13 @@ class DownloadTransferJobService : JobService() {
             if (DownloadNetworkMonitor.isNetworkAvailable(applicationContext)) {
                 DownloadLifecycle.resumeWaiting(applicationContext, DownloadWait.NETWORK)
             }
-            ClintDownloadManager.downloadsFlow
-                .map { list -> list.count { it.status in DownloadStatus.ACTIVELY_WORKING } }
-                .distinctUntilChanged()
-                .collectLatest { count ->
-                    if (count > 0) {
-                        nm?.notify(DownloadForegroundService.FOREGROUND_ID, DownloadNotificationHelper.buildSummaryNotification(this@DownloadTransferJobService, count))
+            DownloadWorkload.changes()
+                .collectLatest { workload ->
+                    if (!workload.isEmpty) {
+                        nm?.notify(DownloadForegroundService.FOREGROUND_ID, DownloadNotificationHelper.buildSummaryNotification(this@DownloadTransferJobService, workload))
                     } else {
-                        delay(if (DownloadLifecycle.hasWaiting(DownloadWait.NETWORK)) NETWORK_WAIT_GRACE_MS else IDLE_GRACE_MS)
+                        val waitsForNetwork = DownloadLifecycle.hasWaiting(DownloadWait.NETWORK) || TorrentSeeding.isWaiting()
+                        delay(if (waitsForNetwork) NETWORK_WAIT_GRACE_MS else IDLE_GRACE_MS)
                         running = false
                         jobFinished(params, false)
                     }
@@ -133,9 +131,10 @@ class DownloadTransferJobService : JobService() {
         val stoppedByUser = reason == JobParameters.STOP_REASON_USER
         DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Data transfer job stopped (reason $reason); pausing resumable downloads" }
         val paused = ClintDownloadManager.downloadsFlow.value
-            .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable }
+            .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable && (stoppedByUser || !TorrentSeedingService.keepsRunning(it)) }
         val wait = if (stoppedByUser) DownloadWait.NONE else DownloadWait.SYSTEM
         paused.forEach { DownloadLifecycle.pause(applicationContext, it.id, wait) }
+        TorrentSeeding.suspendAll()
         val keepUnresumable = !stoppedByUser && DownloadForegroundService.hasUnresumableTransfer()
         if (keepUnresumable) {
             val handedOff = DownloadForegroundService.startService(applicationContext)
@@ -145,7 +144,7 @@ class DownloadTransferJobService : JobService() {
             }
             if (!handedOff) DownloadBackgroundJobService.schedule(applicationContext)
         }
-        if (!stoppedByUser && paused.isNotEmpty()) DownloadBackgroundJobService.schedule(applicationContext)
+        if (!stoppedByUser && (paused.isNotEmpty() || TorrentSeeding.needsBackgroundJob())) DownloadBackgroundJobService.schedule(applicationContext)
         return false
     }
 

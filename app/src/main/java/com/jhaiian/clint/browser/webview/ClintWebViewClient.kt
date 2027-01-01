@@ -10,6 +10,8 @@ import android.os.Build
 import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.dialogs.HttpAuthRequest
 import com.jhaiian.clint.browser.dialogs.HttpsOnlyRequest
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
+import com.jhaiian.clint.downloads.torrent.TorrentLinks
 import com.jhaiian.clint.blocker.WebsiteBlocker
 import com.jhaiian.clint.extensions.ClintExtensions
 import com.jhaiian.clint.mediacapture.MediaCaptureDetector
@@ -21,6 +23,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import android.app.Activity
 import android.content.Context
 import android.os.SystemClock
+import android.widget.Toast
 import com.jhaiian.clint.browser.MainActivity
 import com.jhaiian.clint.mediacapture.PageMediaCandidate
 import com.jhaiian.clint.privacy.PrivacyPrefs
@@ -42,10 +45,13 @@ class ClintWebViewClient(
     private val isIncognito: () -> Boolean = { false },
     private val onHttpsOnlyBlocked: (HttpsOnlyRequest) -> Unit = {},
     private val onLeaveLinkScope: (String) -> Boolean = { false },
-    private val bypassWebsiteBlocker: () -> Boolean = { false }
+    private val bypassWebsiteBlocker: () -> Boolean = { false },
+    private val onMagnetLink: (String) -> Unit = {}
 ) {
 
     fun leavesLinkScope(url: String): Boolean = onLeaveLinkScope(url)
+
+    fun openMagnet(link: String) = onMagnetLink(link)
 
     @Volatile private var cachedPageUrl: String? = null
 
@@ -250,7 +256,7 @@ class ClintWebViewClient(
         }
     }
 
-    private fun handleCustomScheme(view: ClintWebView, uri: Uri): Boolean {
+    fun handleCustomScheme(view: ClintWebView, uri: Uri): Boolean {
         val context = view.context
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
@@ -272,6 +278,9 @@ class ClintWebViewClient(
             context.startActivity(intent)
             true
         } catch (_: Exception) {
+            if (!TorrentEngine.isSupported && TorrentLinks.isMagnet(uri.toString())) {
+                Toast.makeText(context, R.string.torrent_error_android_version, Toast.LENGTH_LONG).show()
+            }
             true
         }
     }

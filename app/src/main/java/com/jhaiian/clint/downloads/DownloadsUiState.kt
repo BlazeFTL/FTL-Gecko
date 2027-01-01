@@ -14,13 +14,15 @@ enum class DownloadsSection { QUEUE, LIBRARY }
 class DownloadsUiState : SelectionState<Int>() {
     var section by mutableStateOf(DownloadsSection.QUEUE)
     var sectionInitialized by mutableStateOf(false)
-    var libraryKind by mutableStateOf<DownloadFileKind?>(null)
+    internal var libraryFilter by mutableStateOf<LibraryFilter?>(null)
     var libraryViewMode by mutableStateOf(LibraryViewMode.Default)
     var appearance by mutableStateOf(DownloadAppearance())
     var libraryViewModeDialogOpen by mutableStateOf(false)
     var expandedIds by mutableStateOf<Set<Int>>(emptySet())
     var sheetItemId by mutableStateOf<Int?>(null)
     var logViewerId by mutableStateOf<Int?>(null)
+    var torrentCreatorOpen by mutableStateOf(false)
+    var torrentDetailsId by mutableStateOf<Int?>(null)
     var selectionSheetOpen by mutableStateOf(false)
 
     var searchQuery by mutableStateOf("")
@@ -47,6 +49,18 @@ class DownloadsUiState : SelectionState<Int>() {
 
     var confirmDialogConfig by mutableStateOf<ConfirmDialogConfig?>(null)
     var conflictDialogRequest by mutableStateOf<DownloadConflictDialogRequest?>(null)
+
+    fun openManualDownload(url: String, session: IncomingDownloadSession? = null) {
+        manualDownloadPrefillUrl = url
+        manualDownloadSession = session
+        manualDownloadDialogOpen = true
+    }
+
+    fun closeManualDownload() {
+        manualDownloadDialogOpen = false
+        manualDownloadPrefillUrl = null
+        manualDownloadSession = null
+    }
 
     fun toggleExpanded(id: Int) {
         expandedIds = if (id in expandedIds) expandedIds - id else expandedIds + id

@@ -6,6 +6,8 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import com.jhaiian.clint.downloads.torrent.TorrentSeeding
+import com.jhaiian.clint.downloads.torrent.TorrentSeedingService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,9 +34,6 @@ class DownloadBackgroundJobService : JobService() {
                 if (scheduled) "Downloads will continue in a background job" else "Could not schedule a background download job"
             }
         }
-
-        private fun hasActiveDownloads(): Boolean =
-            ClintDownloadManager.downloadsFlow.value.any { it.status in DownloadStatus.ACTIVELY_WORKING }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -44,9 +43,9 @@ class DownloadBackgroundJobService : JobService() {
             DownloadLifecycle.resumeSystemPaused(applicationContext)
             ClintDownloadManager.tryDequeueNext(applicationContext)
             while (true) {
-                ClintDownloadManager.downloadsFlow.first { list -> list.none { it.status in DownloadStatus.ACTIVELY_WORKING } }
+                DownloadWorkload.changes().first { it.isEmpty }
                 delay(IDLE_GRACE_MS)
-                if (!hasActiveDownloads()) break
+                if (DownloadWorkload.of(ClintDownloadManager.downloadsFlow.value).isEmpty) break
             }
             jobFinished(params, false)
         }
@@ -56,12 +55,13 @@ class DownloadBackgroundJobService : JobService() {
     override fun onStopJob(params: JobParameters): Boolean {
         scope.coroutineContext.cancelChildren()
         val paused = ClintDownloadManager.downloadsFlow.value
-            .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable }
+            .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable && !TorrentSeedingService.keepsRunning(it) }
         DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Background download job stopped by the system; pausing ${paused.size} download(s) until it runs again" }
         paused.forEach { DownloadLifecycle.pause(applicationContext, it.id, DownloadWait.SYSTEM) }
+        TorrentSeeding.suspendAll()
         val unresumableLeft = DownloadForegroundService.hasUnresumableTransfer() &&
             !DownloadForegroundService.startService(applicationContext)
-        return paused.isNotEmpty() || unresumableLeft
+        return paused.isNotEmpty() || unresumableLeft || TorrentSeeding.needsBackgroundJob()
     }
 
     override fun onDestroy() {

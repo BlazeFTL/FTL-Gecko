@@ -198,8 +198,8 @@ object DownloadLog {
         "Size" to if (item.totalBytes > 0L) formatBytes(item.totalBytes) else null,
         "Downloaded" to if (item.bytesDownloaded > 0L) formatBytes(item.bytesDownloaded) else null,
         "Resumable" to item.resumable,
-        "Split parts" to autoOrValue(item.splitParts).takeIf { !item.isStream },
-        "Connections" to autoOrValue(item.multithreadingParts).takeIf { !item.isStream },
+        "Split parts" to autoOrValue(item.splitParts).takeIf { !item.isStream && !item.isTorrent },
+        "Connections" to autoOrValue(item.multithreadingParts).takeIf { !item.isStream && !item.isTorrent },
         "Speed limit" to if (item.speedLimitBytesPerSec > 0L) "${formatFileSize(item.speedLimitBytesPerSec)}/s" else "none",
         "Wi-Fi only" to item.unmeteredOnly,
         "Retry" to item.retryEnabled,
@@ -207,6 +207,8 @@ object DownloadLog {
         "Categorize" to item.categorizeEnabled,
         "Saved to" to (item.file?.absolutePath ?: item.contentUri),
         "Scheduled" to formatTime(item.scheduledStartAtMillis),
+        "Torrent hash" to item.torrent?.infoHash,
+        "Torrent files" to item.torrent?.takeIf { it.hasMetadata }?.let { "${it.selectedCount} of ${it.fileCount}" },
         "Stream format" to item.streamFormat.ifBlank { null },
         "Video URL" to item.streamVideoUrl.ifBlank { null },
         "Audio URL" to item.streamAudioUrl,
@@ -241,6 +243,7 @@ object DownloadLog {
                 DownloadStatus.PAUSED -> when (after.wait) {
                     DownloadWait.NETWORK -> "waiting for network"
                     DownloadWait.UNMETERED -> "waiting for Wi-Fi"
+                    DownloadWait.VPN -> "waiting for a VPN"
                     DownloadWait.SCHEDULE -> "waiting for schedule window"
                     DownloadWait.CUSTOM_SCHEDULE -> formatTime(after.scheduledStartAtMillis)?.let { "scheduled for $it" } ?: "paused"
                     DownloadWait.SYSTEM -> "paused by the system"
@@ -280,11 +283,14 @@ object DownloadLog {
         if (before.url != after.url) {
             write(id, Level.INFO, "LINK", true, "Download link updated: ${after.url}")
         }
-        if (before.speedLimitBytesPerSec != after.speedLimitBytesPerSec || before.unmeteredOnly != after.unmeteredOnly || before.retryEnabled != after.retryEnabled) {
+        if (before.speedLimitBytesPerSec != after.speedLimitBytesPerSec || before.unmeteredOnly != after.unmeteredOnly || before.retryEnabled != after.retryEnabled ||
+            before.torrent?.order != after.torrent?.order
+        ) {
             write(
                 id, Level.INFO, "SETTINGS", true,
                 "Settings changed \u00B7 speed limit " + (if (after.speedLimitBytesPerSec > 0L) "${formatFileSize(after.speedLimitBytesPerSec)}/s" else "none") +
-                    " \u00B7 Wi-Fi only ${after.unmeteredOnly} \u00B7 retry ${after.retryEnabled}"
+                    " \u00B7 Wi-Fi only ${after.unmeteredOnly} \u00B7 retry ${after.retryEnabled}" +
+                    after.torrent?.order?.let { " \u00B7 sequential ${it.sequential} \u00B7 first and last pieces first ${it.edgesFirst}" }.orEmpty()
             )
         }
         if (after.status == DownloadStatus.DOWNLOADING) {

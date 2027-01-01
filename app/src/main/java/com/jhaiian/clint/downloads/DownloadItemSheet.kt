@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Link
@@ -51,6 +52,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentSeedingCard
+import com.jhaiian.clint.downloads.torrent.TorrentSource
+import com.jhaiian.clint.downloads.torrent.TorrentStartSeedingButton
 import com.jhaiian.clint.ui.ClintBottomSheet
 import com.jhaiian.clint.ui.rememberClintSheetState
 import com.jhaiian.clint.ui.rememberSheetFlingConnection
@@ -76,7 +80,7 @@ internal fun DownloadItemSheet(
     val context = LocalContext.current
     val sheetState = rememberClintSheetState()
     val isComplete = item.status == DownloadStatus.COMPLETE
-    val kind = downloadFileKind(item.filename)
+    val kind = downloadFileKind(item)
     val requestPx = rememberPx(360.dp)
     val thumbnail = rememberDownloadThumbnail(item, requestPx)
     val info = downloadStatusInfo(item, onPause, onResume, onRetry)
@@ -85,13 +89,15 @@ internal fun DownloadItemSheet(
     val available = buildMap<SheetActionId, SheetAction> {
         if (isComplete) {
             put(SheetActionId.FOLDER, SheetAction(stringResource(SheetActionId.FOLDER.label), SheetActionId.FOLDER.icon, dismissThen { itemActions.onOpenFolder(item) }))
-            put(SheetActionId.RENAME, SheetAction(stringResource(SheetActionId.RENAME.label), SheetActionId.RENAME.icon, dismissThen { itemActions.onRename(item) }))
+            if (!item.isTorrentFolder && item.torrent?.seeding != true) {
+                put(SheetActionId.RENAME, SheetAction(stringResource(SheetActionId.RENAME.label), SheetActionId.RENAME.icon, dismissThen { itemActions.onRename(item) }))
+            }
         } else {
             if (item.status == DownloadStatus.QUEUED) {
                 put(SheetActionId.DOWNLOAD_NEXT, SheetAction(stringResource(SheetActionId.DOWNLOAD_NEXT.label), SheetActionId.DOWNLOAD_NEXT.icon, dismissThen { ClintDownloadManager.moveToFrontOfQueue(item.id) }))
             }
             put(SheetActionId.SETTINGS, SheetAction(stringResource(SheetActionId.SETTINGS.label), SheetActionId.SETTINGS.icon, dismissThen { itemActions.onChangeSettings(item) }))
-            if (item.mega == null) {
+            if (item.mega == null && !item.isTorrent) {
                 put(SheetActionId.UPDATE_LINK, SheetAction(stringResource(SheetActionId.UPDATE_LINK.label), SheetActionId.UPDATE_LINK.icon, dismissThen { itemActions.onUpdateLink(item) }))
                 put(SheetActionId.UPDATE_LINK_BROWSER, SheetAction(stringResource(SheetActionId.UPDATE_LINK_BROWSER.label), SheetActionId.UPDATE_LINK_BROWSER.icon, dismissThen { itemActions.onUpdateLinkInBrowser(item) }))
             }
@@ -170,11 +176,12 @@ internal fun DownloadItemSheet(
                 Text(item.filename, color = colors.onSurface, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold)
 
                 val chips = buildList {
-                    item.filename.substringAfterLast('.', "").takeIf { it.isNotBlank() && it.length <= 6 }?.let { add(it.uppercase()) }
+                    extensionOf(item).takeIf { it.isNotBlank() && it.length <= 6 }?.let { add(it.uppercase()) }
                     addAll(libraryMetaParts(item, if (isComplete) thumbnail else null, includeSize = isComplete))
                 }
-                if (chips.isNotEmpty() || !isComplete) {
+                if (chips.isNotEmpty() || !isComplete || item.isTorrent) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (item.isTorrent) StatChip(stringResource(R.string.torrent_label), Icons.Filled.Hub)
                         chips.forEach { StatChip(it) }
                         if (!isComplete) info.chips.forEach { StatChip(it.text, it.icon, it.emphasized) }
                     }
@@ -199,7 +206,9 @@ internal fun DownloadItemSheet(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (isComplete) {
+                    if (isComplete && item.isTorrentFolder) {
+                        PillButton(stringResource(R.string.torrent_view_files), Icons.Filled.FolderOpen, filled = true, onClick = dismissThen { itemActions.onTorrentDetails(item) }, modifier = Modifier.weight(1f))
+                    } else if (isComplete) {
                         PillButton(stringResource(R.string.action_open), Icons.AutoMirrored.Filled.OpenInNew, filled = true, onClick = dismissThen { itemActions.onOpen(item) }, modifier = Modifier.weight(1f))
                         PillButton(stringResource(R.string.download_menu_share), Icons.Filled.Share, filled = false, onClick = dismissThen { itemActions.onShare(item) }, modifier = Modifier.weight(1f))
                     } else {
@@ -211,7 +220,9 @@ internal fun DownloadItemSheet(
                     }
                 }
 
-                if (isComplete && kind == DownloadFileKind.VIDEO) {
+                item.torrent?.let { TorrentSheetSection(item, it, onDetails = dismissThen { itemActions.onTorrentDetails(item) }) }
+
+                if (isComplete && kind == DownloadFileKind.VIDEO && !item.isTorrentFolder) {
                     PillButton(
                         stringResource(R.string.lucky_play_with),
                         luckyIcon(),
@@ -238,6 +249,18 @@ internal fun DownloadItemSheet(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TorrentSheetSection(item: DownloadItem, source: TorrentSource, onDetails: () -> Unit) {
+    if (source.seeding) TorrentSeedingCard(item)
+    if (item.canStartSeeding) TorrentStartSeedingButton(item)
+    if (source.seeding || !source.multiFile || item.status != DownloadStatus.COMPLETE) {
+        PillButton(
+            stringResource(R.string.torrent_details_action), Icons.Filled.FolderOpen, filled = false,
+            onClick = onDetails, modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

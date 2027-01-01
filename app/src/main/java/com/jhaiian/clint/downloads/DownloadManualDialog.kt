@@ -1,4 +1,6 @@
 package com.jhaiian.clint.downloads
+import com.jhaiian.clint.downloads.torrent.TorrentLinks
+import com.jhaiian.clint.downloads.torrent.TorrentOrigin
 import com.jhaiian.clint.ui.ClintDropdownTextItem
 import com.jhaiian.clint.ui.ClintDropdownMenu
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -72,6 +74,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.ui.unit.TextUnit
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.browser.webview.ClintGecko
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import okhttp3.Request
 import com.jhaiian.clint.util.get
 import com.jhaiian.clint.mediacapture.MediaCapturePrefs
@@ -311,6 +314,15 @@ fun DownloadManualDialog(
 
     fun doFetch() {
         val typed = url.trim()
+        if (TorrentLinks.isMagnet(typed)) {
+            val magnet = TorrentLinks.findMagnet(typed)
+            when {
+                !TorrentEngine.isSupported -> urlError = context.getString(R.string.torrent_error_android_version)
+                magnet != null -> activity.openTorrent(TorrentOrigin.Magnet(magnet))
+                else -> urlError = context.getString(R.string.torrent_error_invalid_magnet)
+            }
+            return
+        }
         if (!URLUtil.isValidUrl(typed)) {
             urlError = context.getString(R.string.download_manual_error_invalid_url)
             return
@@ -374,6 +386,14 @@ fun DownloadManualDialog(
             }
             val (headName, contentLength) = result
             val resolvedName = activeSession?.filename?.takeIf { it.isNotBlank() } ?: headName
+            if (TorrentLinks.isTorrentFile(resolvedName) && session?.saveTorrentFile != true && TorrentLinks.opensInClint(context)) {
+                val fileSession = (activeSession ?: IncomingDownloadSession()).copy(saveTorrentFile = true)
+                activity.openTorrent(
+                    TorrentOrigin.Link(typed, ua, referer, cookies),
+                    onSaveFile = { activity.uiState.openManualDownload(typed, fileSession) }
+                )
+                return@launch
+            }
             isFetched = true
             fetchedContentLength = contentLength
             val dot = resolvedName.lastIndexOf('.')
@@ -524,7 +544,7 @@ fun DownloadManualDialog(
             }
             CompactManualDownloadContent(
                 url = url, onUrlChange = { url = it; urlError = null; resetFetchState() },
-                urlError = urlError, isFetching = isFetching,
+                urlError = urlError, onOpenTorrentFile = activity::pickTorrentFile, isFetching = isFetching,
                 filename = filename, onFilenameChange = { filename = it },
                 extension = extension, onExtensionChange = { extension = it },
                 fileSizeText = fileSizeText,
@@ -569,6 +589,7 @@ fun DownloadManualDialog(
                         trailingIcon = if (isFetching) { { CircularProgressIndicator(modifier = Modifier.size(20.dp), color = colors.primary, strokeWidth = 2.dp) } } else null,
                         supportingText = urlError?.let { err -> { Text(err, color = colors.colorError) } }
                     )
+                    if (url.isEmpty() && TorrentEngine.isSupported) OpenTorrentFileRow(compact = false, onClick = activity::pickTorrentFile)
                 }
             }
 

@@ -1,9 +1,16 @@
 package com.jhaiian.clint.downloads
 
 import com.jhaiian.clint.downloads.mega.MegaSource
+import com.jhaiian.clint.downloads.torrent.TorrentLive
+import com.jhaiian.clint.downloads.torrent.TorrentSeedingService
+import com.jhaiian.clint.downloads.torrent.TorrentSource
+import com.jhaiian.clint.downloads.torrent.TorrentStage
 import java.io.File
 import android.content.Context
 import com.jhaiian.clint.R
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 enum class DownloadStatus {
     QUEUED, CONNECTING, ALLOCATING, DOWNLOADING, RETRYING, DECRYPTING, MUXING, CONVERTING, COPYING_TEMP, DELETING_TEMP, PAUSED, FAILED, COMPLETE;
@@ -18,15 +25,39 @@ enum class DownloadStatus {
     }
 }
 
+internal data class DownloadWorkload(val downloading: Int, val seeding: Int) {
+    val isEmpty: Boolean
+        get() = downloading == 0 && seeding == 0
+
+    companion object {
+        fun of(items: List<DownloadItem>) = DownloadWorkload(
+            downloading = items.count { it.status in DownloadStatus.ACTIVELY_WORKING },
+            seeding = if (TorrentSeedingService.running.value) 0 else items.count { it.isSeeding }
+        )
+
+        fun changes(): Flow<DownloadWorkload> =
+            combine(ClintDownloadManager.downloadsFlow, TorrentSeedingService.running) { items, _ -> of(items) }.distinctUntilChanged()
+    }
+}
+
 enum class StreamStage { NONE, VIDEO, AUDIO, MERGING }
 
-enum class DownloadWait { NONE, NETWORK, UNMETERED, SCHEDULE, CUSTOM_SCHEDULE, SYSTEM }
+enum class DownloadWait { NONE, NETWORK, UNMETERED, VPN, SCHEDULE, CUSTOM_SCHEDULE, SYSTEM }
 
 internal fun streamStageLabel(context: Context, item: DownloadItem): String? = when (item.streamStage) {
     StreamStage.VIDEO -> context.getString(R.string.download_stage_video)
     StreamStage.AUDIO -> context.getString(R.string.download_stage_audio)
     StreamStage.MERGING -> context.getString(R.string.download_stage_merging)
     StreamStage.NONE -> null
+}
+
+internal fun torrentStageLabel(context: Context, item: DownloadItem): String? {
+    val live = item.torrentLive ?: return null
+    return when (live.stage) {
+        TorrentStage.METADATA -> context.getString(R.string.torrent_status_getting_files)
+        TorrentStage.CHECKING -> context.getString(R.string.torrent_status_checking, live.checkedPercent)
+        TorrentStage.DOWNLOADING, TorrentStage.SEEDING -> null
+    }
 }
 
 internal fun muxStatusLabel(context: Context, item: DownloadItem): String =
@@ -117,17 +148,41 @@ data class DownloadItem(
     val streamSegTotal: Int = 0,
     val streamSegBytes: Long = 0L,
     val mega: MegaSource? = null,
+    val torrent: TorrentSource? = null,
     val isIncognito: Boolean = false,
     val profileId: String = "default",
     @Transient val generation: Long = 0L,
     @Transient val restarts: Int = 0,
-    @Transient val activeConnections: Int = 0
+    @Transient val activeConnections: Int = 0,
+    @Transient val torrentLive: TorrentLive? = null
 ) {
     val progressPercent: Int
         get() = if (totalBytes > 0) ((bytesDownloaded * 100) / totalBytes).toInt() else -1
 
+    val shownPercent: Int
+        get() = torrentLive?.takeIf { it.stage == TorrentStage.CHECKING }?.checkedPercent ?: progressPercent
+
     val isWaiting: Boolean
         get() = status == DownloadStatus.PAUSED && wait != DownloadWait.NONE && wait != DownloadWait.SYSTEM
+
+    val isTorrent: Boolean
+        get() = torrent != null
+
+    val isTorrentFolder: Boolean
+        get() = torrent?.multiFile == true
+
+    val isSeeding: Boolean
+        get() = status == DownloadStatus.COMPLETE && torrentLive != null
+
+    val isChecking: Boolean
+        get() = torrentLive?.stage == TorrentStage.CHECKING && (status == DownloadStatus.DOWNLOADING || status == DownloadStatus.COMPLETE)
+
+    val canStartSeeding: Boolean
+        get() = status == DownloadStatus.COMPLETE && torrent != null && torrent.isPlaced && !torrent.seeding
+
+    val canRecheck: Boolean
+        get() = torrent != null && torrent.hasMetadata && torrent.isPlaced &&
+            (status == DownloadStatus.COMPLETE || !torrent.downloaded && status !in DownloadStatus.PROCESSING_PHASE)
 
     fun averageSpeedBytesPerSec(): Long {
         val activeMs = activeElapsedMs + (if (activeStartedAt > 0L) System.currentTimeMillis() - activeStartedAt else 0L)
@@ -138,7 +193,7 @@ data class DownloadItem(
 internal fun DownloadItem.withClockStarted(): DownloadItem =
     if (activeStartedAt > 0L) this else copy(activeStartedAt = System.currentTimeMillis())
 
-internal fun DownloadItem.withClockStopped(): DownloadItem =
-    if (activeStartedAt > 0L) {
-        copy(activeElapsedMs = activeElapsedMs + (System.currentTimeMillis() - activeStartedAt), activeStartedAt = 0L)
-    } else this
+internal fun DownloadItem.withClockStopped(): DownloadItem {
+    val runningMs = if (activeStartedAt > 0L) System.currentTimeMillis() - activeStartedAt else 0L
+    return copy(activeElapsedMs = activeElapsedMs + runningMs, activeStartedAt = 0L, torrentLive = null)
+}

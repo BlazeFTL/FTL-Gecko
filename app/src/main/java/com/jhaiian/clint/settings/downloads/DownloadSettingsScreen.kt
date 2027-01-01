@@ -46,6 +46,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.downloads.DEFAULT_DOWNLOAD_PATH
 import com.jhaiian.clint.downloads.SPEED_LIMIT_UNIT_MB
 import com.jhaiian.clint.downloads.resolveStorageInfoText
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import com.jhaiian.clint.downloads.uriToDisplayPath
 import com.jhaiian.clint.settings.common.RowDivider
 import com.jhaiian.clint.settings.common.SettingsRow
@@ -72,7 +73,8 @@ fun DownloadSettingsScreen(
     onScheduleTimeClick: (isStart: Boolean) -> Unit,
     onIgnoreBatteryOptClick: () -> Unit,
     onGrantAllFilesAccessClick: () -> Unit,
-    onCustomizeClick: () -> Unit
+    onCustomizeClick: () -> Unit,
+    onTorrentsClick: () -> Unit
 ) {
     val colors = LocalClintColors.current
     val context = LocalContext.current
@@ -137,6 +139,12 @@ fun DownloadSettingsScreen(
     ) {
         SettingsGroup(DownloadSettings.APPEARANCE_SECTION) {
             SettingsRow(DownloadSettings.APPEARANCE, onClick = onCustomizeClick)
+        }
+
+        if (TorrentEngine.isSupported) {
+            SettingsGroup(DownloadSettings.TORRENTS_SECTION) {
+                SettingsRow(DownloadSettings.TORRENTS, onClick = onTorrentsClick)
+            }
         }
 
         SettingsGroup(DownloadSettings.LOCATION) {
@@ -514,7 +522,7 @@ private fun DownloadLocationDropdown(mode: String, colors: ClintColors, onModeSe
 }
 
 @Composable
-private fun SliderSettingsCard(
+internal fun SliderSettingsCard(
     spec: SettingSpec,
     value: Int,
     valueRange: IntRange,

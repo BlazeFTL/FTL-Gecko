@@ -28,6 +28,12 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import com.jhaiian.clint.base.ClintActivity
+import com.jhaiian.clint.browser.delegates.DownloadFolderPickerHost
+import com.jhaiian.clint.downloads.torrent.TorrentIntents
+import com.jhaiian.clint.downloads.torrent.TorrentLinks
+import com.jhaiian.clint.downloads.torrent.TorrentOrigin
+import com.jhaiian.clint.downloads.torrent.feeds.TorrentFeedsActivity
+import com.jhaiian.clint.downloads.torrent.showTorrentDialog
 import com.jhaiian.clint.grabber.GrabberActivity
 import com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
 import com.jhaiian.clint.ui.ClintSnackbarHost
@@ -44,6 +50,7 @@ import kotlinx.coroutines.withContext
 import android.app.Activity
 import android.content.Context
 import com.jhaiian.clint.browser.webview.ClintGecko
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import com.jhaiian.clint.lucky.LuckyHandoff
 import com.jhaiian.clint.profiles.ActiveProfile
 import com.jhaiian.clint.settings.SettingsActivity
@@ -55,7 +62,7 @@ import com.jhaiian.clint.browser.refreshlink.RefreshLinkTarget
 
 private val CLIPBOARD_LINK_REGEX = Regex("https?://[^\\s<>\"']+", RegexOption.IGNORE_CASE)
 
-open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
+open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost {
 
     protected open val isDownloadReceiver: Boolean get() = false
 
@@ -69,6 +76,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
 
     companion object {
         const val EXTRA_OPEN_ID = "open_download_id"
+        const val ACTION_CREATE_TORRENT = "com.jhaiian.clint.downloads.CREATE_TORRENT"
 
         fun open(context: Context) {
             context.startActivity(
@@ -104,6 +112,31 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
         if (packageManager.canRequestPackageInstalls()) launchApkInstall(item)
     }
 
+    private val torrentFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) openTorrent(TorrentOrigin.Document(uri))
+    }
+
+    internal fun pickTorrentFile() {
+        torrentFileLauncher.launch(arrayOf(TorrentLinks.MIME_TYPE, "application/octet-stream"))
+    }
+
+    internal fun openTorrent(origin: TorrentOrigin, replaces: DownloadItem? = null, onSaveFile: (() -> Unit)? = null) {
+        if (!TorrentEngine.isSupported) {
+            Toast.makeText(this, R.string.torrent_error_android_version, Toast.LENGTH_LONG).show()
+            return
+        }
+        uiState.closeManualDownload()
+        showTorrentDialog(
+            origin = origin,
+            replaces = replaces,
+            onSaveFile = onSaveFile,
+            onClosed = { if (isDownloadReceiver) finish() },
+            onAdded = ::announceAdded
+        )
+    }
+
+    override fun pickDownloadFolder(onPicked: (Uri) -> Unit) = launchManualFolderPicker(onPicked)
+
     fun launchManualFolderPicker(onPicked: (Uri) -> Unit) {
         manualFolderPickerCallback = { uri ->
             contentResolver.takePersistableUriPermission(
@@ -122,31 +155,28 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
         manualFolderPickerLauncher.launch(intent)
     }
 
+    private fun announceAdded(filename: String, startPaused: Boolean) {
+        val message = getString(if (startPaused) R.string.download_added_paused else R.string.toast_downloading, filename)
+        if (isDownloadReceiver) {
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            return
+        }
+        showClintSnackbar(
+            message = message,
+            actionLabel = getString(R.string.download_started_view_action),
+            onAction = { DownloadsActivity.open(this) }
+        )
+    }
+
     private fun submitManualDownload(submission: ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) {
         val ua = submission.userAgent.ifBlank { ClintGecko.defaultUserAgent() }
         performManualDownload(
             submission = submission,
             userAgent = ua,
             onDismiss = {
-                if (isDownloadReceiver) {
-                    Toast.makeText(
-                        this,
-                        getString(if (submission.startPaused) R.string.download_added_paused else R.string.toast_downloading, submission.filename),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    onDismiss()
-                    finish()
-                    return@performManualDownload
-                }
-                showClintSnackbar(
-                    message = getString(
-                        if (submission.startPaused) R.string.download_added_paused else R.string.toast_downloading,
-                        submission.filename
-                    ),
-                    actionLabel = getString(R.string.download_started_view_action),
-                    onAction = { DownloadsActivity.open(this) }
-                )
+                announceAdded(submission.filename, submission.startPaused)
                 onDismiss()
+                if (isDownloadReceiver) finish()
             },
             onRename = onRename
         )
@@ -231,6 +261,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                                 .putExtra(SettingsActivity.EXTRA_OPEN_FRAGMENT, "download_settings"))
                         },
                         onGrabberClick = { GrabberActivity.launch(this@DownloadsActivity) },
+                        onFeedsClick = if (TorrentEngine.isSupported) { { TorrentFeedsActivity.open(this@DownloadsActivity) } } else null,
                         onPause = { id -> ClintDownloadManager.pauseByUser(this@DownloadsActivity, id) },
                         onResume = { id -> ClintDownloadManager.resume(this@DownloadsActivity, id) },
                         onRetry = { id -> ClintDownloadManager.retryFailed(this@DownloadsActivity, id) },
@@ -249,7 +280,8 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
                             onCopyFilename = { item -> copyFileName(item) },
                             onCopyPath = { item -> copyFilePath(item) },
                             onProperties = { item -> uiState.propertiesItem = item },
-                            onPlayWithLucky = { item -> playWithLucky(item) }
+                            onPlayWithLucky = { item -> playWithLucky(item) },
+                            onTorrentDetails = { item -> uiState.torrentDetailsId = item.id }
                         ),
                         onAddClick = { uiState.manualDownloadDialogOpen = true },
                         onPasteClick = { downloadFromClipboard() },
@@ -319,31 +351,38 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
     }
 
     private fun downloadFromClipboard() {
-        val url = clipboardLink()
-        if (url == null) {
-            showClintSnackbar(message = getString(R.string.download_clipboard_no_link))
-            return
+        val text = clipboardText().orEmpty()
+        val magnet = TorrentLinks.findMagnet(text)
+        val url = CLIPBOARD_LINK_REGEX.find(text)?.value?.trimEnd('.', ',', ';', ':', '!', '?')
+        when {
+            magnet != null -> openTorrent(TorrentOrigin.Magnet(magnet))
+            url != null -> uiState.openManualDownload(url)
+            else -> showClintSnackbar(message = getString(R.string.download_clipboard_no_link))
         }
-        uiState.manualDownloadPrefillUrl = url
-        uiState.manualDownloadSession = null
-        uiState.manualDownloadDialogOpen = true
     }
 
-    private fun clipboardLink(): String? {
+    private fun clipboardText(): String? {
         val clip = getSystemService(ClipboardManager::class.java)?.primaryClip ?: return null
         if (clip.itemCount == 0) return null
-        val text = clip.getItemAt(0).coerceToText(this)?.toString() ?: return null
-        return CLIPBOARD_LINK_REGEX.find(text)?.value?.trimEnd('.', ',', ';', ':', '!', '?')
+        return clip.getItemAt(0).coerceToText(this)?.toString()
     }
 
     private fun handleDownloaderIntent(intent: Intent?) {
+        val torrent = intent?.let(TorrentIntents::origin)
+        if (torrent != null) {
+            openTorrent(torrent)
+            return
+        }
         val incoming = parseIncomingDownload(intent) ?: return
-        uiState.manualDownloadPrefillUrl = incoming.url
-        uiState.manualDownloadSession = incoming.session
-        uiState.manualDownloadDialogOpen = true
+        uiState.openManualDownload(incoming.url, incoming.session)
     }
 
     private fun handleOpenIntent(intent: Intent?) {
+        if (intent != null && intent.action == ACTION_CREATE_TORRENT) {
+            intent.action = null
+            uiState.torrentCreatorOpen = true
+            return
+        }
         val id = intent?.getIntExtra(EXTRA_OPEN_ID, -1) ?: return
         if (id == -1) return
         val item = ClintDownloadManager.findItem(id) ?: return
@@ -352,8 +391,16 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
 
     internal fun handleOpenItem(item: DownloadItem) {
         if (item.status != DownloadStatus.COMPLETE) return
+        if (item.isTorrentFolder) {
+            uiState.torrentDetailsId = item.id
+            return
+        }
         if (!fileStillExists(item)) {
             Toast.makeText(this, getString(R.string.download_file_missing), Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (TorrentLinks.isTorrentFile(item.filename) && TorrentLinks.opensInClint(this)) {
+            openTorrent(item.file?.let { TorrentOrigin.LocalFile(it) } ?: TorrentOrigin.Document(Uri.parse(item.contentUri)))
             return
         }
         val ext = when {
@@ -421,10 +468,7 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
             message = getString(R.string.redownload_multi_confirm_message),
             positiveLabel = getString(R.string.redownload_confirm_action),
             onPositive = {
-                items.forEach { item ->
-                    ClintDownloadManager.remove(this, item.id, true)
-                    ClintDownloadManager.redownloadItem(this, item)
-                }
+                items.forEach { ClintDownloadManager.redownloadItem(this, it) }
                 lastRefreshMs = 0L
                 uiState.exitSelectionMode()
             },
@@ -433,6 +477,10 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
     }
 
     private fun shareFile(item: DownloadItem) {
+        if (item.isTorrentFolder) {
+            handleOpenItem(item)
+            return
+        }
         val uri = when {
             item.file != null -> FileProvider.getUriForFile(this, "$packageName.fileprovider", item.file)
             item.contentUri != null -> Uri.parse(item.contentUri)
@@ -467,7 +515,6 @@ open class DownloadsActivity :ClintActivity(), OverlayHostActivity, SnackbarHost
             message = getString(R.string.redownload_confirm_message),
             positiveLabel = getString(R.string.redownload_confirm_action),
             onPositive = {
-                ClintDownloadManager.remove(this, item.id, true)
                 lastRefreshMs = 0L
                 ClintDownloadManager.redownloadItem(this, item)
             },

@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -17,6 +18,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -51,6 +53,10 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="intent" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="magnet" />
         </intent>
         <intent>
             <action android:name="android.intent.action.DIAL" />
@@ -491,6 +497,13 @@
             android:parentActivityName=".browser.MainActivity" />
 
         <activity
+            android:name=".downloads.torrent.feeds.TorrentFeedsActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            android:parentActivityName=".downloads.DownloadsActivity" />
+
+        <activity
             android:name=".downloads.DownloadReceiverActivity"
             android:exported="false"
             android:taskAffinity=""
@@ -518,6 +531,35 @@
                 <data android:scheme="http" />
                 <data android:scheme="https" />
                 <data android:mimeType="application/*" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".downloads.ClintTorrentAlias"
+            android:enabled="@bool/torrents_supported"
+            android:targetActivity=".downloads.DownloadReceiverActivity"
+            android:exported="true"
+            android:label="@string/clint_downloader_label"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="magnet" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/x-bittorrent" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-bittorrent" />
             </intent-filter>
         </activity-alias>
 
@@ -647,6 +689,9 @@
             <intent-filter>
                 <action android:name="com.jhaiian.clint.DOWNLOAD_PAUSE" />
                 <action android:name="com.jhaiian.clint.DOWNLOAD_RESUME" />
+                <action android:name="com.jhaiian.clint.TORRENT_PAUSE_SEEDING" />
+                <action android:name="com.jhaiian.clint.TORRENT_RESUME_SEEDING" />
+                <action android:name="com.jhaiian.clint.TORRENT_STOP_SEEDING" />
             </intent-filter>
         </receiver>
 
@@ -677,6 +722,15 @@
             android:name=".downloads.DownloadForegroundService"
             android:exported="false"
             android:foregroundServiceType="dataSync|mediaProcessing" />
+
+        <service
+            android:name=".downloads.torrent.TorrentSeedingService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Creates torrents from files the user picks and uploads finished torrents to other people until the user stops seeding or the seeding limit is reached" />
+        </service>
 
         <service
             android:name=".downloads.DownloadTransferJobService"

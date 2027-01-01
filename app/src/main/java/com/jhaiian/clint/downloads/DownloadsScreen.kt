@@ -58,6 +58,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jhaiian.clint.R
+import com.jhaiian.clint.downloads.torrent.TorrentCreateDialog
+import com.jhaiian.clint.downloads.torrent.TorrentDetailsDialog
+import com.jhaiian.clint.downloads.torrent.TorrentEngine
 import com.jhaiian.clint.ui.ClintCheckbox
 import com.jhaiian.clint.ui.ClintDialog
 import com.jhaiian.clint.ui.glass.GlassPage
@@ -83,6 +86,7 @@ fun DownloadsScreen(
     onOpenItem: (DownloadItem) -> Unit,
     onDownloadSettingsClick: () -> Unit,
     onGrabberClick: () -> Unit,
+    onFeedsClick: (() -> Unit)?,
     onPause: (Int) -> Unit,
     onResume: (Int) -> Unit,
     onRetry: (Int) -> Unit,
@@ -165,6 +169,7 @@ fun DownloadsScreen(
                             onBack = ::handleBack,
                             onDownloadSettingsClick = onDownloadSettingsClick,
                             onGrabberClick = onGrabberClick,
+                            onFeedsClick = onFeedsClick,
                             onSelectAll = { state.selectAll(displayed.map { it.id }) },
                             onInvertSelection = { state.invertSelection(displayed.map { it.id }) },
                             onMultiRedownload = { onMultiRedownload(selectedItems) },
@@ -180,6 +185,7 @@ fun DownloadsScreen(
                             queueCount = unfinished.size,
                             libraryCount = allItems.size - unfinished.size,
                             activeCount = allItems.count { it.status in DownloadStatus.ACTIVELY_WORKING },
+                            isSeeding = allItems.any { it.isSeeding },
                             onSelect = { state.section = it }
                         )
                         if (state.section == DownloadsSection.LIBRARY && libraryItems.isNotEmpty()) {
@@ -226,6 +232,7 @@ fun DownloadsScreen(
                         onItemLongClick = onItemLongClick,
                         onShowSheet = { state.sheetItemId = it.id },
                         onChangeSettings = { itemActions.onChangeSettings(it) },
+                        onTorrentDetails = { itemActions.onTorrentDetails(it) },
                         onRemove = { itemActions.onRemove(it) }
                     )
                 } else {
@@ -308,6 +315,8 @@ fun DownloadsScreen(
         )
     }
 
+    TorrentDetailsHost(state, allItems, onOpenFile = itemActions.onOpen)
+
     val pendingDelete = state.deleteConfirmItems
     if (pendingDelete != null) {
         DownloadsDeleteConfirmDialog(
@@ -348,16 +357,28 @@ fun DownloadsScreen(
     state.updateLinkItem?.let { item ->
         DownloadUpdateLinkDialog(item = item, onDismiss = { state.updateLinkItem = null })
     }
+    if (state.torrentCreatorOpen) TorrentCreateDialog(onClose = { state.torrentCreatorOpen = false })
     if (state.manualDownloadDialogOpen) {
         androidx.compose.runtime.key(state.manualDownloadPrefillUrl, state.manualDownloadSession) {
             DownloadManualDialog(
                 prefillUrl = state.manualDownloadPrefillUrl,
                 session = state.manualDownloadSession,
-                onDismiss = { state.manualDownloadDialogOpen = false; state.manualDownloadPrefillUrl = null; state.manualDownloadSession = null },
+                onDismiss = { state.closeManualDownload() },
                 onSubmit = onSubmitManualDownload
             )
         }
     }
+}
+
+@Composable
+private fun TorrentDetailsHost(state: DownloadsUiState, allItems: List<DownloadItem>, onOpenFile: (DownloadItem) -> Unit) {
+    val id = state.torrentDetailsId ?: return
+    val item = allItems.firstOrNull { it.id == id }
+    if (item == null) {
+        LaunchedEffect(id) { state.torrentDetailsId = null }
+        return
+    }
+    TorrentDetailsDialog(item, onOpenFile, onDismiss = { state.torrentDetailsId = null })
 }
 
 @Composable
@@ -368,6 +389,7 @@ private fun DownloadsToolbar(
     onBack: () -> Unit,
     onDownloadSettingsClick: () -> Unit,
     onGrabberClick: () -> Unit,
+    onFeedsClick: (() -> Unit)?,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
     onMultiRedownload: () -> Unit,
@@ -446,6 +468,8 @@ private fun DownloadsToolbar(
                     onPauseAll = onPauseAll,
                     onSettings = onDownloadSettingsClick,
                     onGrabber = onGrabberClick,
+                    onFeeds = onFeedsClick,
+                    onCreateTorrent = if (TorrentEngine.isSupported) { { state.torrentCreatorOpen = true } } else null,
                     onDownloadLog = if (DownloadLog.enabled || DownloadLog.hasLog(context, DownloadLog.GLOBAL_ID)) {
                         { state.logViewerId = DownloadLog.GLOBAL_ID }
                     } else null
@@ -479,6 +503,7 @@ private fun SectionSwitch(
     queueCount: Int,
     libraryCount: Int,
     activeCount: Int,
+    isSeeding: Boolean,
     onSelect: (DownloadsSection) -> Unit
 ) {
     val colors = LocalClintColors.current
@@ -503,7 +528,7 @@ private fun SectionSwitch(
         SectionTab(
             label = stringResource(R.string.downloads_section_library),
             count = libraryCount,
-            live = false,
+            live = isSeeding,
             selected = section == DownloadsSection.LIBRARY,
             onClick = { onSelect(DownloadsSection.LIBRARY) },
             modifier = Modifier.weight(1f)
